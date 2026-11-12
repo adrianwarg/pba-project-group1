@@ -1,0 +1,9 @@
+check,value
+files combined,8
+rows (station-days),652717
+first date,2019-04-23
+last date,2026-11-01
+station codes,244
+duplicate station-days,0
+calendar days with no rows,0
+missing counts,0

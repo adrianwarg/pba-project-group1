@@ -1,0 +1,125 @@
+---
+title: "Did TPASS bring new riders to Taiwan Railway?"
+subtitle: "First visualization"
+author: "Group 1: Aramis Palacios, Adrian Warg, Tell Becker"
+format:
+  pdf:
+    geometry: margin=2cm
+    fig-pos: "H"
+execute:
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r}
+#| label: setup
+library(tidyverse)
+tab <- \(f) read_csv(file.path("output", "tables", "m3_v2", f), show_col_types = FALSE)
+fig <- \(f) file.path("output", "figures", "m3_v2", f)
+num <- \(x, d = 1) formatC(x, format = "f", digits = d, big.mark = ",")
+thousands <- \(x, digits = -3) format(round(x, digits), big.mark = ",")
+fell_rose <- \(x) paste0(if_else(x < 0, "fell ", "rose "), num(abs(x)), "%")
+checks <- tab("checks.csv")
+check <- \(item) checks$value[checks$item == item]
+
+# Figure 1: monthly entries
+monthly <- tab("monthly_entries.csv") |> rename(start = month)
+mean_entries <- \(years, months = 1:12) {
+  mean(monthly$entries[year(monthly$start) %in% years & month(monthly$start) %in% months])
+}
+base <- mean_entries(2015:2019)
+year_before <- mean(monthly$entries[monthly$start >= as.Date("2022-07-01") &
+                                      monthly$start <= as.Date("2023-06-01")])
+
+# Figure 3: the weekly gap
+gap <- tab("weekly_gap.csv")
+after <- gap |> filter(week >= 0) |> group_by(year) |> summarise(gap = mean(gap))
+gap_2023 <- after$gap[after$year == 2023]
+gap_earlier <- after$gap[after$year < 2023]
+sep_rise <- mean(gap$gap[gap$year == 2023 & gap$week >= 10]) -
+  mean(gap$gap[gap$year < 2023 & gap$week >= 10])
+
+# Figure 4: savings
+change <- tab("station_change.csv") |> filter(group == "July counties")
+high <- change |> filter(savings > 2500)
+low <- change |> filter(savings < 500)
+```
+
+## Question
+
+TPASS is a monthly pass for unlimited rides on public transport in one region. On July 1, 2023, it began to cover Taiwan Railway (TRA) trains in 11 counties, for NT\$699–1,200 a month. For a daily commuter on a long route, the pass costs much less than single tickets: up to NT\$`r num(max(change$savings), 0)` less a month at 2023 fares, by our calculation. On short routes it saves nothing.
+
+We ask whether TPASS brought new riders to TRA, or mostly saved money for people who already took the train. If it brought new riders, TRA entries should rise in the counties that got TPASS first, and most at the stations where the pass saves commuters the most.
+
+## Data
+
+TRA publishes the number of people who enter each station each day ([data.gov.tw #8792](https://data.gov.tw/dataset/8792)). We call these counts entries and use them from January 2015 to October 2026. Before April 23, 2019, the files use different station codes, so we matched those stations by name. More than 99.99% of the entries match a station.
+
+We compare two groups of counties. The July counties are the 11 counties where TPASS covered TRA from July 1, 2023: Keelung, Taipei, New Taipei, Taoyuan, Miaoli, Taichung, Changhua, Nantou, Tainan, Kaohsiung and Pingtung. The later counties are the 8 counties where it came in October 2023 or January 2024: Hsinchu City and County, Yilan, Hualien, Taitung, Yunlin, and Chiayi City and County. From July to September 2023 the later counties had no TPASS on TRA, so they are our comparison group.
+
+## TRA entries since 2015
+
+```{r}
+#| label: fig-entries
+#| fig-cap: "TRA entries per day, by month, January 2015 to October 2026."
+#| out-width: "80%"
+knitr::include_graphics(fig("fig1_entries_2015_2026.png"))
+```
+
+From 2015 to 2019, TRA had about `r thousands(base, -4)` entries a day (@fig-entries). COVID cut this to `r thousands(mean_entries(2021))` a day in 2021. In May and June 2023, just before TPASS added TRA, entries were still `r num(100 * (1 - mean_entries(2023, 5:6) / mean_entries(2015:2019, 5:6)), 0)`% below the same months of 2015–2019.
+
+The official evaluation reports that TRA trips rose 13–14% from the year before ([Chiou et al., 2026](https://www.iot.gov.tw/uploads/column_entry_file/file/6a4df52408577709c4544d98/1150014352b.pdf)). In our data, the twelve months before TPASS (July 2022 to June 2023) were `r num(100 * (1 - year_before / base), 0)`% below 2015–2019, because TRA was still recovering from COVID. In 2024, the first full year with TPASS on TRA, entries were `r num(100 * (mean_entries(2024) / base - 1), 0)`% above the 2015–2019 average. A comparison over time cannot tell how much of this is due to TPASS, so we add a comparison group.
+
+## Causal design
+
+```{r}
+#| label: fig-dag
+#| fig-cap: "What else could change TRA entries when TPASS starts."
+#| out-width: "70%"
+knitr::include_graphics(fig("fig2_causal_diagram.png"))
+```
+
+@fig-dag is our causal diagram, drawn with dagitty as in class. Each arrow points from a cause to what it affects. The July counties include the largest cities and have more riders, so we compare each group with itself before July 1. July 1 is also when the school summer break starts, and in 2023 TRA was still recovering from COVID. Both affect the two groups on the same dates, so we compare the July counties with the later counties week by week. This is a difference-in-differences.
+
+Summer does not change entries in the same way in every county, though. To remove this local summer pattern, we compare the summer of 2023 with the same weeks of 2017, 2018 and 2019, before TPASS. This second comparison makes the design a triple difference (Huntington-Klein, *The Effect*, Section 18.3.3, p. 465).
+
+## The summer gap in 2023 and in earlier years
+
+```{r}
+#| label: fig-gap
+#| fig-cap: "Entries at July-county stations relative to later-county stations, by week, in 2023 and in three summers before TPASS."
+#| out-width: "80%"
+knitr::include_graphics(fig("fig3_summer_gap.png"))
+```
+
+@fig-gap is our main figure. Each line is one summer. It uses the `r check("stations_july")` July-county stations and `r check("stations_later")` later-county stations with counts in all four summers.
+
+Every summer, the July counties fall behind the later counties in July and August and catch up in September. If TPASS had brought many new riders, the blue 2023 line would jump above the gray lines after July 1. It does not. From July to September 2023 the July counties fell `r num(-gap_2023)`% behind, which is within the range of the three earlier summers (`r num(-max(gap_earlier))`% to `r num(-min(gap_earlier))`%).
+
+In the last three weeks of September 2023, the gap was `r num(sep_rise)` percentage points higher than in the earlier years. Two things changed at the end of August 2023: Taipei's older 1280 pass, which did not cover TRA, stopped being valid on August 27, and Yilan, one of the later counties, started a bus-only pass on August 28. We will check both in Milestone 4.
+
+## Savings
+
+```{r}
+#| label: fig-savings
+#| fig-cap: "Change in entries at each July-county station, by how much the pass saves a daily commuter."
+#| out-width: "80%"
+knitr::include_graphics(fig("fig4_savings.png"))
+```
+
+If TPASS brought new riders, the stations where the pass saves the most should have gained the most. @fig-savings shows, for each July-county station, the change in entries from before July 1 to July–September, relative to the later counties, in 2023 minus 2017–2019. The red points, the mean for each NT\$1,000 of savings, do not rise with savings. On average, entries at the `r nrow(high)` stations where the pass saves more than NT\$2,500 a month `r fell_rose(mean(high$change))`, and at the `r nrow(low)` stations where it saves less than NT\$500 they `r fell_rose(mean(low$change))`.
+
+## Next steps for Milestone 4
+
+- Estimate the triple difference with a regression and a confidence interval.
+- Check the September 2023 rise.
+- Test whether pass holders moved from the Taipei MRT to TRA.
+
+## Code
+
+`R/07_figures_m3_v2.R` draws the four figures from the data that `run_all.R` downloads and builds.
+
+## AI use
+
+We used Claude (Anthropic), an AI assistant, for this milestone, as the course AI policy allows. This is the second version. After our team's comments on the first version, Claude cut it from eight figures to four, redrew them in the style of the class code, added the TRA data from 2015 to 2018, and rewrote the text. It ran the code to check the numbers in the text.

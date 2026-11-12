@@ -1,0 +1,13 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+# Raw downloads (about 200 MB): every file is re-downloaded by the scripts in R/
+data-raw/
+
+# Quarto build files
+*_files/
+.quarto/
+*.log
+*.tex
