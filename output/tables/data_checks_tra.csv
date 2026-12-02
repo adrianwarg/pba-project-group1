@@ -1,9 +1,11 @@
 check,value
-files combined,8
-rows (station-days),652717
-first date,2019-04-23
+files combined,11
+share of 2015-2019 entries matched by name,0.999995
+rows (station-days),1005916
+first date,2015-01-01
 last date,2026-11-01
 station codes,244
 duplicate station-days,0
 calendar days with no rows,0
-missing counts,0
+negative counts set to missing,20
+missing counts,20

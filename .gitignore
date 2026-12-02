@@ -11,3 +11,6 @@ data-raw/
 .quarto/
 *.log
 *.tex
+
+/.quarto/
+**/*.quarto_ipynb

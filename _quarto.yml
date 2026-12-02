@@ -1,0 +1,5 @@
+project:
+  execute-dir: project
+  render:
+    - milestones/milestone3.qmd
+    - milestones/milestone4.qmd
