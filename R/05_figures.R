@@ -151,7 +151,7 @@ fig5 <- ggplot(es, aes(x = ew, y = pct)) +
   geom_point(color = "steelblue", size = 2) +
   scale_x_continuous(breaks = seq(-8, 12, 2)) +
   labs(x = "Weeks before and after July 1",
-       y = "Effect on total entries (%)",
+       y = "Effect, stations weighted by size (%)",
        caption = paste("July counties vs. later counties, 2023 minus 2017-2019, with 95% intervals.",
                        "Week -1 is set to 0.\nStations weighted by their entries in May-June 2017-2019.",
                        "Standard errors clustered by station.")) +
@@ -161,7 +161,10 @@ ggsave(file.path(paths$fig, "fig5_event_study.png"), fig5, width = 8, height = 4
 # 6. Figure 6: main estimate and checks, for both estimates ----------------------------------------------
 est <- read_csv(file.path(paths$tab, "results.csv"), show_col_types = FALSE) |>
   filter(part == "H1", !is.na(lo_pct), !str_detect(spec, "^Event study|^HonestDiD|^Savings dose")) |>
-  mutate(spec = fct_rev(fct_inorder(spec)), main = str_starts(spec, "Main"))
+  mutate(main = str_starts(spec, "Main") & estimand != "Total entries",
+         spec = if_else(estimand == "Total entries", "Change in total entries (Poisson)", spec),
+         estimand = if_else(estimand == "Total entries", "Weighted by station size", estimand),
+         spec = fct_rev(fct_inorder(spec)))
 fig6 <- ggplot(est, aes(x = pct, y = spec, color = main)) +
   geom_vline(xintercept = 0) +
   geom_errorbar(aes(xmin = lo_pct, xmax = hi_pct), width = 0.3) +
@@ -170,7 +173,7 @@ fig6 <- ggplot(est, aes(x = pct, y = spec, color = main)) +
   scale_color_manual(values = c(`TRUE` = "indianred", `FALSE` = "steelblue"), guide = "none") +
   labs(x = "Effect of TPASS on TRA entries (%), with 95% interval", y = NULL,
        caption = paste("Red: main estimate. Intervals: wild cluster bootstrap by county, except the Poisson",
-                       "row (SEs clustered by county)\nand the station-means row (randomization inference).")) +
+                       "row (jackknife by county)\nand the station-means row (randomization inference).")) +
   theme_minimal(base_size = 11)
 ggsave(file.path(paths$fig, "fig6_estimates.png"), fig6, width = 9, height = 6.5, dpi = 200, bg = "white")
 

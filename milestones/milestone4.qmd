@@ -5,6 +5,10 @@ author: "Group 1: Aramis Palacios, Adrian Warg, Tell Becker"
 format:
   pdf:
     geometry: margin=2cm
+    pdf-engine: xelatex
+    CJKmainfont: "Microsoft JhengHei"
+bibliography: ../references.bib
+csl: ../apa.csl
 execute:
   echo: false
   message: false
@@ -20,9 +24,10 @@ pct <- \(x, d = 1) paste0(case_when(round(x, d) > 0 ~ "+", round(x, d) < 0 ~ "�
 
 results <- tab("results.csv") |> filter(part == "H1")
 main <- results |> filter(str_starts(spec, "Main"))
-total <- main |> filter(estimand == "Total entries")
+weighted <- main |> filter(estimand == "Weighted by station size")
 typical <- main |> filter(estimand == "Typical station")
-one_year <- \(y) results$pct[results$estimand == "Total entries" &
+total <- main |> filter(estimand == "Total entries")
+one_year <- \(y) results$pct[results$estimand == "Weighted by station size" &
                                results$spec == paste("Only", y, "as the year without TPASS")]
 precision <- tab("precision.csv")
 mde <- \(e) precision$mde_pct[precision$estimand == e]
@@ -38,7 +43,7 @@ busiest_share <- sum(sort(stations$mean_entries_2022, decreasing = TRUE)[1:10]) 
 
 ## The question
 
-In July 2023, TPASS, a monthly pass for unlimited local public transport, began to cover Taiwan Railway (TRA) trains in 11 counties. We call them the July counties. The pass costs the government about NT\$7 billion a year in lower fares, and the official evaluation reports that TRA trips rose 13–14% from the year before ([Chiou et al., 2026](https://www.iot.gov.tw/uploads/column_entry_file/file/6a4df52408577709c4544d98/1150014352b.pdf)). But that comparison has no control group, and 2023 was also the year travel recovered from COVID. Did the pass bring new riders to the train, or did it mostly lower the fares of people who already rode it?
+In July 2023, TPASS, a monthly pass for unlimited local public transport, began to cover Taiwan Railway (TRA) trains in 11 counties. We call them the July counties. The pass costs the government about NT\$7 billion a year in lower fares, and the official evaluation reports that TRA trips in March and June 2024 were about 14% higher than a year earlier [@chiou2026tpass, pp. 201–202, 274]. But that comparison has no control group, and 2023 was also the year travel recovered from COVID. Did the pass bring new riders to the train, or did it mostly lower the fares of people who already rode it?
 
 ## How we compare
 
@@ -46,40 +51,56 @@ In the other 8 counties with TRA stations, the later counties, TPASS covered TRA
 
 1. For each group, the change in daily entries from May–June (before) to July–September 2023 (after).
 2. The July counties' change minus the later counties' change. This difference-in-differences removes what hit both groups, such as the school summer break and the recovery from COVID.
-3. The same difference-in-differences for 2017, 2018 and 2019, summers without TPASS, subtracted from 2023's. Summer does not change travel in the same way everywhere: every year, the July counties fall behind the later counties in July and August. This last step removes that regional summer pattern.
+3. The same difference-in-differences for 2017, 2018 and 2019, summers without TPASS, subtracted from 2023's [a triple difference, @olden2022triple]. Summer does not change travel in the same way everywhere: every year, the July counties fall behind the later counties in July and August. This last step removes that regional summer pattern.
 
-We estimate this with a regression on daily entries at each station. It gives the same comparison as subtracting averages, but it also compares stations on the same date, holds rain and wind constant, and gives a confidence interval.
+We estimate this with a regression in which one row is one station on one day:
+
+$$
+\begin{aligned}
+\log(\text{entries}) = {} & \beta \times \text{July summer} + \delta \times \text{July summer 2023} \\
+& + \text{rain and wind} + \text{station-year dummies} + \text{date dummies} + \text{error}
+\end{aligned}
+$$
+
+"July summer" is 1 at July-county stations from July 1 to September 30 of every year, so $\beta$ is the usual summer gap between the two groups. "July summer 2023" is 1 only in 2023, so $\delta$ is what 2023 adds to that gap: the effect of TPASS. The station-year dummies compare each station with itself, and the date dummies compare all stations on the same day. Table 1 shows $\delta$ as a percent change.
+
+{{< pagebreak >}}
 
 ```{r}
 #| label: tbl-main
 #| tbl-cap: "Effect of TPASS coverage of TRA trains on TRA entries in the July counties, July–September 2023."
-row <- \(label, a, b = a) tibble(` ` = label, `Change in total entries` = a, `Change at a typical station` = b)
+row <- \(label, a, b = a) tibble(` ` = label, `Stations weighted by size` = a, `Typical station` = b)
 ci <- \(d) paste(pct(d$lo_pct), "to", pct(d$hi_pct))
 bind_rows(
-  row("Effect of TPASS", pct(total$pct), pct(typical$pct)),
-  row("95% confidence interval", ci(total), ci(typical)),
-  row("p-value (no effect)", num(total$p, 2), num(typical$p, 2)),
-  row("Smallest effect we would reliably detect", paste0(num(mde("Total entries")), "%"),
+  row("Effect of TPASS", pct(weighted$pct), pct(typical$pct)),
+  row("95% confidence interval", ci(weighted), ci(typical)),
+  row("p-value (no effect)", num(weighted$p, 2), num(typical$p, 2)),
+  row("Smallest effect we would reliably detect", paste0(num(mde("Weighted by station size")), "%"),
       paste0(num(mde("Typical station")), "%")),
-  row("Station-days", num(total$n_obs, 0)),
+  row("Station-days", num(weighted$n_obs, 0)),
   row("Stations (July / later counties)", paste(sum(stations$july), "/", sum(!stations$july))),
   row("Counties (July / later)", paste(counties$n[counties$july], "/", counties$n[!counties$july]))
 ) |>
   knitr::kable(align = "lrr")
 ```
 
-One row of the data is one station on one day, from May 1 to September 30 of 2017, 2018, 2019 and 2023, at the `r nrow(stations)` stations with counts in all four summers (TRA, data.gov.tw #8792). The regression uses the logarithm of entries, so the estimates are percent changes, and it includes one dummy for each station and year, one for each date, and rain and wind-gust bins (Open-Meteo). Column 1 weights each station by its usual entries (May–June 2017–2019). Confidence intervals and p-values come from a wild cluster bootstrap by county (19 counties), which allows stations in the same county to share shocks.
+One row of the data is one station on one day, from May 1 to September 30 of 2017, 2018, 2019 and 2023, at the `r nrow(stations)` stations with counts in all four summers [@tra8792; weather from @zippenfenig2024openmeteo]. Column 1 weights each station by its usual entries (May–June 2017–2019). The confidence interval and the p-value come from the same test, a wild cluster bootstrap by county (19 counties), which allows stations in the same county to share shocks [@mackinnon2023guide; @webb2023reworking].
 
 ## What the table shows
 
-Column 1 is our main result. From July to September 2023, total entries at July-county stations rose `r num(total$pct)`% more than they would have without TPASS, judging by the later counties and the earlier summers. The 95% confidence interval runs from `r pct(total$lo_pct)` to `r pct(total$hi_pct)`: the effect may be zero, and it is unlikely to be larger than about `r num(total$hi_pct, 0)`%.
+Column 1 is our main result. It counts busy stations for more, in proportion to their usual entries. From July to September 2023, entries at July-county stations rose `r num(weighted$pct)`% more than they would have without TPASS, judging by the later counties and the earlier summers. The 95% confidence interval runs from `r pct(weighted$lo_pct)` to `r pct(weighted$hi_pct)`: the effect may be zero, and it is unlikely to be larger than about `r num(weighted$hi_pct, 0)`%. Counted as a change in the total number of entries [a Poisson regression, @santossilva2006gravity], the rise is `r num(total$pct)`%, with an interval from `r pct(total$lo_pct)` to `r pct(total$hi_pct)`.
 
-How small an effect could we see? If TPASS had raised entries by `r num(mde("Total entries"))`%, a study like ours would find it statistically significant 4 times out of 5 (80% power). Smaller effects can hide in the day-to-day ups and downs, so we cannot say the effect is zero, only that it is small. An effect near the official 13–14% would have been impossible to miss.
+How small an effect could we see? If TPASS had raised entries by `r num(mde("Weighted by station size"))`%, a study like ours would find it statistically significant 4 times out of 5 [80% power, @bloom1995mde]. Smaller effects can hide in how differently counties' summer travel changes from one year to the next, so we cannot say the effect is zero, only that it is small. An effect as large as the official 14% would have been easy to detect, but that figure compares 2024 with 2023 and is not an estimate of the effect.
 
-Column 2 counts every station the same, so it shows the change at a typical station. Typical stations are small: the median station had about `r num(round(median(stations$mean_entries_2022), -1), 0)` entries a day in 2022, while the 10 busiest had `r num(100 * busiest_share, 0)`% of all entries. Its estimate, `r pct(typical$pct)`, is also close to zero, with a wider interval because small stations vary more from day to day.
+Column 2 counts every station the same, so it shows the change at a typical station. Typical stations are small: the median station had about `r num(round(median(stations$mean_entries_2022), -1), 0)` entries a day in 2022, while the 10 busiest had `r num(100 * busiest_share, 0)`% of all entries. Its estimate, `r pct(typical$pct)`, is also close to zero, with a wider interval because small stations vary more.
 
-Why this matters: the official evaluation finds that 25–30% of TRA trips are made with a pass. If TPASS added at most `r num(total$hi_pct)`% to entries, then at least `r num(100 * anyway$pass_trips_anyway_min_25, 0)`–`r num(100 * anyway$pass_trips_anyway_min_30, 0)`% of the trips made with a pass would have been made anyway. Most of the money lowered fares for people the train already had; few new riders came.
+Why this matters: the official evaluation finds that 25% of TRA trips in September 2023 were made with a pass [@chiou2026tpass, p. 179]. If TPASS added at most `r num(total$hi_pct)`% to total entries, then at least `r num(100 * anyway$pass_trips_anyway_min, 0)`% of the trips made with a pass would have been made anyway. In its first three months, most of the money lowered fares for people the train already had; few new riders came.
 
 The comparison is fair if one assumption holds: without TPASS, the July counties' summer change relative to the later counties would have been the same in 2023 as in 2017–2019. The two groups do not need the same summer pattern; their pattern only has to repeat. The result does not depend on which earlier summer we use: comparing 2023 with 2017, 2018 or 2019 alone gives `r pct(one_year(2017))`, `r pct(one_year(2018))` and `r pct(one_year(2019))`.
 
-Next, we check the result against other samples and windows, and ask what an effect of at most about `r num(total$hi_pct, 0)`% means for public money and emissions, and who receives the savings.
+Next, we check the result against other samples and windows, and ask what an effect of at most about `r num(weighted$hi_pct, 0)`% means for public money and emissions, and who receives the savings.
+
+## References
+
+::: {#refs}
+:::
