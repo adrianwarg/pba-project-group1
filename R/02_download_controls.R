@@ -1,18 +1,22 @@
 # Download the control data: the holiday calendar, the rail distance from each station to the
-# regional hubs, and daily weather near each station.
+# regional hubs, the air-quality monitor list, and daily weather near each station and monitor.
 #
 # Sources:
 #   DGPA government office calendar (data.gov.tw #14718): holidays and make-up workdays.
 #     2017 is the first year in the dataset.
 #   TRA fares (data.gov.tw #6998): the shortest rail distance between stations. The prices in the
 #     file are the fares from June 2025 on, so only the distance is used.
-#   Open-Meteo historical weather API (ECMWF IFS and ERA5 reanalysis): daily rain and maximum wind
-#     gusts at one point per 0.1-degree cell with a station. Credit: Open-Meteo (Zippenfenig 2023,
-#     doi:10.5281/zenodo.7970649), "Generated using Copernicus Climate Change Service information".
+#   Ministry of Environment monitor list with county and coordinates (API aqx_p_07).
+#   Open-Meteo historical weather API: daily rain and maximum wind gusts at one point per
+#     0.1-degree cell with a station (no model named; spec v2), and rain, gusts and maximum
+#     temperature from ERA5 at the station and monitor cells (spec v3). Credit: Open-Meteo
+#     (Zippenfenig 2024, doi:10.5281/zenodo.7970649), "Generated using Copernicus Climate Change
+#     Service information".
 # Needs data-raw/tra/tra_stations.json (01_download_tra.R).
-# Output: data/controls/
-# The fare file (171 MB) is used only when distance_to_hubs.csv is missing, and the weather API
-# (about 20 minutes per year) only for years missing from weather_daily.csv.
+# Output: data/controls/ and data/air/monitors.csv
+# The fare file (171 MB) is used only when distance_to_hubs.csv is missing, the weather API
+# (about 20 minutes per year) only for years missing from weather_daily.csv, and the ERA5 request
+# (about 10 minutes per year) only when weather_daily_era5.csv is missing.
 
 source("R/00_setup.R")
 raw_dir <- file.path(paths$raw, "controls")
@@ -115,3 +119,73 @@ if (length(todo) > 0) {
   write_csv(bind_rows(have, added), weather_file)
 }
 cat("Weather:", nrow(read_csv(weather_file, show_col_types = FALSE)), "cell-days for", nrow(cells), "cells\n")
+
+# 4. Air-quality monitor list (Ministry of Environment API aqx_p_07; public key from the dataset page) ---
+monitors <- download_logged(
+  "https://data.moenv.gov.tw/api/v2/aqx_p_07?api_key=af57253c-e838-46da-a1f5-12b43afd75f3&limit=1000&format=JSON",
+  file.path(paths$raw, "air", "monitors.json"), "MOENV API aqx_p_07: air quality monitor list") |>
+  fromJSON() |>
+  as_tibble() |>
+  transmute(siteid, sitename, sitetype, county_zh = str_replace_all(county, "台", "臺"),
+            lon = as.numeric(twd97lon), lat = as.numeric(twd97lat)) |>
+  left_join(tpass |> select(county_zh, county, cohort = cohort_2023), by = "county_zh")
+dir.create(file.path(paths$data, "air"), showWarnings = FALSE)
+write_csv(monitors, file.path(paths$data, "air", "monitors.csv"))
+
+# 5. ERA5 weather for spec v3 ------------------------------------------------------------------------
+# One fixed reanalysis (ERA5, about 25 km; Hersbach et al. 2020) for rain, gusts and daily maximum
+# temperature in all four years, at the 0.1-degree cells of the TRA stations and of the monitors.
+# weather_daily.csv above (no model named in the request) stays for the spec v2 results.
+# Output: data/controls/weather_daily_era5.csv, one row per cell and day, keyed by cell_lat, cell_lon.
+era5_cells <- bind_rows(stations |> select(lat, lon), monitors |> select(lat, lon)) |>
+  transmute(cell_lat = round(lat, 1), cell_lon = round(lon, 1)) |>
+  distinct() |>
+  arrange(cell_lat, cell_lon)
+
+get_era5 <- function(cl, start, end) {
+  url <- paste0("https://archive-api.open-meteo.com/v1/archive?models=era5",
+                "&latitude=", paste(cl$cell_lat, collapse = ","),
+                "&longitude=", paste(cl$cell_lon, collapse = ","),
+                "&start_date=", start, "&end_date=", end,
+                "&daily=precipitation_sum,wind_gusts_10m_max,temperature_2m_max&timezone=Asia%2FTaipei")
+  for (attempt in 1:5) {
+    res <- tryCatch(fromJSON(url, simplifyVector = FALSE), error = \(e) e)
+    if (!inherits(res, "error")) break
+    message("  retrying after: ", conditionMessage(res))
+    Sys.sleep(120 * attempt)
+  }
+  if (inherits(res, "error")) stop(res)
+  if (!is.null(res$daily)) res <- list(res)
+  value <- \(v) map_dbl(v, \(x) x %||% NA_real_)
+  map_dfr(seq_along(res), \(k) tibble(
+    cell_lat = cl$cell_lat[k], cell_lon = cl$cell_lon[k],
+    date = as.Date(unlist(res[[k]]$daily$time)),
+    rain_mm = value(res[[k]]$daily$precipitation_sum),
+    gust_kmh = value(res[[k]]$daily$wind_gusts_10m_max),
+    tmax_c = value(res[[k]]$daily$temperature_2m_max)))
+}
+
+# May to December of each year; each year is saved in data-raw as soon as it is complete
+era5_file <- file.path(out_dir, "weather_daily_era5.csv")
+if (!file.exists(era5_file)) {
+  batches <- split(era5_cells, ceiling(seq_len(nrow(era5_cells)) / 10))
+  for (y in weather_years) {
+    f <- file.path(raw_dir, paste0("era5_", y, ".csv"))
+    if (file.exists(f)) next
+    map_dfr(seq_along(batches), \(i) {
+      message("ERA5 ", y, " batch ", i, "/", length(batches))
+      Sys.sleep(40)                                     # stay inside the API's free-use limits
+      get_era5(batches[[i]], paste0(y, "-05-01"), paste0(y, "-12-31"))
+    }) |> write_csv(f)
+  }
+  map_dfr(weather_years, \(y) read_csv(file.path(raw_dir, paste0("era5_", y, ".csv")), show_col_types = FALSE)) |>
+    write_csv(era5_file)
+}
+for (y in weather_years) {
+  f <- file.path(raw_dir, paste0("era5_", y, ".csv"))
+  if (file.exists(f)) download_logged("https://archive-api.open-meteo.com/v1/archive?models=era5", f,
+                                      paste("Open-Meteo ERA5 daily weather, May-Dec", y, "(122 cells, 10 per request)"))
+}
+era5 <- read_csv(era5_file, show_col_types = FALSE)
+cat("ERA5 weather:", nrow(era5), "cell-days for", nrow(era5_cells), "cells | missing values:",
+    sum(is.na(era5$rain_mm)), "rain,", sum(is.na(era5$gust_kmh)), "gust,", sum(is.na(era5$tmax_c)), "temperature\n")

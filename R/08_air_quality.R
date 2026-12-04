@@ -4,10 +4,9 @@
 #   Hourly air quality index with pollutant concentrations for every monitor (data.gov.tw #151824,
 #     API aqx_p_488). Rows before 2019 have no monitor ID or coordinates, so monitors are matched
 #     by name.
-#   Monitor list with county and coordinates (API aqx_p_07).
+# Needs data/air/monitors.csv (02_download_controls.R).
 # Output:
 #   data-raw/air/aqi_hourly_<year>.csv.gz   every hourly row, as downloaded (not in git)
-#   data/air/monitors.csv                   monitor ID, name, type, county and coordinates
 #   data/air/monitor_day.csv.gz             daily mean NO2 and PM2.5 per monitor, May-September
 # 2023 is downloaded only after the check of what the design can detect, which uses 2017-2019
 # alone (spec v3).
@@ -20,16 +19,8 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 air_years <- c(2017, 2018, 2019)
 key <- "api_key=af57253c-e838-46da-a1f5-12b43afd75f3"
 
-# 1. Monitor list ------------------------------------------------------------------------------
-monitors <- download_logged(
-  paste0("https://data.moenv.gov.tw/api/v2/aqx_p_07?", key, "&limit=1000&format=JSON"),
-  file.path(raw_dir, "monitors.json"), "MOENV API aqx_p_07: air quality monitor list") |>
-  fromJSON() |>
-  as_tibble() |>
-  transmute(siteid, sitename, sitetype, county_zh = str_replace_all(county, "台", "臺"),
-            lon = as.numeric(twd97lon), lat = as.numeric(twd97lat)) |>
-  left_join(tpass |> select(county_zh, county, cohort = cohort_2023), by = "county_zh")
-write_csv(monitors, file.path(out_dir, "monitors.csv"))
+# 1. Monitor list (downloaded by 02_download_controls.R, which also gets the weather at each monitor)
+monitors <- read_csv(file.path(out_dir, "monitors.csv"), col_types = cols(siteid = "c"))
 
 # 2. Hourly data -------------------------------------------------------------------------------
 # The API returns at most 1,000 rows per request and filters on the hour stamp with GR (after)
