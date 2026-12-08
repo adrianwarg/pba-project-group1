@@ -1,47 +1,50 @@
 part,estimand,spec,estimate,pct,lo_pct,hi_pct,p,inference,n_obs,stations
-H1,Weighted by station size,"Main: 2023 minus 2017-2019, rain and wind controls",0.0142,1.4,-1.2,4.8,0.261,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
-H1,Typical station,"Main: 2023 minus 2017-2019, rain and wind controls",-0.0017,-0.2,-4.4,6.2,0.939,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
-H1,Total entries,"Main: 2023 minus 2017-2019, rain and wind controls (Poisson)",0.0208,2.1,-0.3,4.5,0.0796,"Poisson; jackknife by county (CV3), t with 18 df",111990,183
-H1,Weighted by station size,Only 2017 as the year without TPASS,0.0101,1,-2.4,4.2,0.488,"wild cluster bootstrap by county (19 counties, 999 draws)",55995,183
-H1,Typical station,Only 2017 as the year without TPASS,-0.0152,-1.5,-5.9,4.7,0.542,"wild cluster bootstrap by county (19 counties, 999 draws)",55995,183
-H1,Weighted by station size,Only 2018 as the year without TPASS,0.0244,2.5,-0,6.2,0.0511,"wild cluster bootstrap by county (19 counties, 999 draws)",55996,183
-H1,Typical station,Only 2018 as the year without TPASS,0.0092,0.9,-3.5,8.5,0.683,"wild cluster bootstrap by county (19 counties, 999 draws)",55996,183
-H1,Weighted by station size,Only 2019 as the year without TPASS,0.0102,1,-2.1,4.8,0.509,"wild cluster bootstrap by county (19 counties, 999 draws)",55993,183
-H1,Typical station,Only 2019 as the year without TPASS,2e-4,0,-5.4,6.8,0.995,"wild cluster bootstrap by county (19 counties, 999 draws)",55993,183
-H1,Weighted by station size,Without rain and wind controls,0.0155,1.6,-1.3,4.7,0.236,"wild cluster bootstrap by county (19 counties, 999 draws)",111990,183
-H1,Typical station,Without rain and wind controls,-0.0027,-0.3,-4.9,6.4,0.915,"wild cluster bootstrap by county (19 counties, 999 draws)",111990,183
-H1,Weighted by station size,Without holiday long weekends,0.0108,1.1,-1.6,4.3,0.412,"wild cluster bootstrap by county (19 counties, 999 draws)",107964,183
-H1,Typical station,Without holiday long weekends,-0.0047,-0.5,-4.6,5.8,0.836,"wild cluster bootstrap by county (19 counties, 999 draws)",107964,183
-H1,Weighted by station size,Workdays only,0.014,1.4,-1.3,5.3,0.316,"wild cluster bootstrap by county (19 counties, 999 draws)",79233,183
-H1,Typical station,Workdays only,1e-4,0,-3.5,5.7,0.998,"wild cluster bootstrap by county (19 counties, 999 draws)",79233,183
-H1,Weighted by station size,Days off only,0.0274,2.8,-1.2,6.3,0.142,"wild cluster bootstrap by county (19 counties, 999 draws)",32757,183
-H1,Typical station,Days off only,-1e-4,-0,-6.6,7.9,0.998,"wild cluster bootstrap by county (19 counties, 999 draws)",32757,183
-H1,Weighted by station size,After window Jul 1 - Aug 27 (1280 pass still valid),0.0168,1.7,-1.2,4.7,0.218,"wild cluster bootstrap by county (19 counties, 999 draws)",87103,183
-H1,Typical station,After window Jul 1 - Aug 27 (1280 pass still valid),-0.0108,-1.1,-6,5.8,0.69,"wild cluster bootstrap by county (19 counties, 999 draws)",87103,183
-H1,Weighted by station size,"After window Aug 28 - Sep 30, without Yilan",0.0147,1.5,-2.4,7.3,0.452,"wild cluster bootstrap by county (18 counties, 999 draws)",63458,167
-H1,Typical station,"After window Aug 28 - Sep 30, without Yilan",0.0265,2.7,-1.5,8.8,0.241,"wild cluster bootstrap by county (18 counties, 999 draws)",63458,167
-H1,Weighted by station size,July counties in the North region only,0.0307,3.1,0.9,5.6,0.00601,"wild cluster bootstrap by county (12 counties, 999 draws)",61195,100
-H1,Typical station,July counties in the North region only,0.0206,2.1,-4.3,8.4,0.39,"wild cluster bootstrap by county (12 counties, 999 draws)",61195,100
-H1,Weighted by station size,July counties in the Central region only,0.0157,1.6,-2,5.1,0.55,"wild cluster bootstrap by county (12 counties, 999 draws)",64259,105
-H1,Typical station,July counties in the Central region only,0.0019,0.2,-10,6.8,0.954,"wild cluster bootstrap by county (12 counties, 999 draws)",64259,105
-H1,Weighted by station size,July counties in the South region only,-0.0223,-2.2,-4.4,0.4,0.0601,"wild cluster bootstrap by county (11 counties, 999 draws)",63648,104
-H1,Typical station,July counties in the South region only,-0.0264,-2.6,-7.9,2.7,0.241,"wild cluster bootstrap by county (11 counties, 999 draws)",63648,104
-H1,Weighted by station size,"Without Kaohsiung (city pass from Apr 27, 2023)",0.0174,1.8,-1,5,0.168,"wild cluster bootstrap by county (18 counties, 999 draws)",105258,172
-H1,Typical station,"Without Kaohsiung (city pass from Apr 27, 2023)",0.0021,0.2,-4.1,6.6,0.922,"wild cluster bootstrap by county (18 counties, 999 draws)",105258,172
-H1,Weighted by station size,"Without Yilan (bus-only pass from Aug 28, 2023)",0.0199,2,-0.6,6,0.119,"wild cluster bootstrap by county (18 counties, 999 draws)",102198,167
-H1,Typical station,"Without Yilan (bus-only pass from Aug 28, 2023)",0.0135,1.4,-3,7.8,0.608,"wild cluster bootstrap by county (18 counties, 999 draws)",102198,167
-H1,Weighted by station size,"Without the east coast (Yilan, Hualien, Taitung)",0.0215,2.2,-1,6.6,0.124,"wild cluster bootstrap by county (16 counties, 999 draws)",89958,147
-H1,Typical station,"Without the east coast (Yilan, Hualien, Taitung)",0.0097,1,-3.2,5.8,0.659,"wild cluster bootstrap by county (16 counties, 999 draws)",89958,147
-H1,Weighted by station size,Without stations within 10 km of the other group,0.0138,1.4,-1.3,5,0.295,"wild cluster bootstrap by county (19 counties, 999 draws)",99750,163
-H1,Typical station,Without stations within 10 km of the other group,-0.0085,-0.8,-5.6,6.1,0.752,"wild cluster bootstrap by county (19 counties, 999 draws)",99750,163
-H1,Weighted by station size,Without storm days (gusts of 88 km/h or more in the county),0.0203,2,-0.2,4.8,0.0741,"wild cluster bootstrap by county (19 counties, 999 draws)",109048,183
-H1,Typical station,Without storm days (gusts of 88 km/h or more in the county),0.0061,0.6,-3.5,6.5,0.775,"wild cluster bootstrap by county (19 counties, 999 draws)",109048,183
-H1,Weighted by station size,Event study: average of weeks 0-12,-0.0051,-0.5,-3.3,2.4,NA,"event study, SEs clustered by station",103755,183
-H1,Weighted by station size,Event study: joint test that the 7 weeks before July 1 are zero,NA,NA,NA,NA,0.0644,Wald F = 1.95,NA,NA
-H1,Weighted by station size,HonestDiD: parallel trends hold (weeks 0-12),-0.0051,-0.5,-3.3,2.4,NA,Rambachan & Roth (2023),NA,NA
-H1,Weighted by station size,HonestDiD: the pre-trend may bend 0 pp per week (weeks 0-12),-0.0051,-0.5,-2.5,1.5,NA,Rambachan & Roth (2023),NA,NA
-H1,Weighted by station size,HonestDiD: the pre-trend may bend 0.05 pp per week (weeks 0-12),-0.0051,-0.5,-5.4,3.9,NA,Rambachan & Roth (2023),NA,NA
-H1,Weighted by station size,HonestDiD: the pre-trend may bend 0.1 pp per week (weeks 0-12),-0.0051,-0.5,-8.6,6.4,NA,Rambachan & Roth (2023),NA,NA
+H1,Weighted by station size,"Main, spec v2 weather (Milestone 4)",0.0142,1.4,-1.2,4.8,0.261,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
+H1,Typical station,"Main, spec v2 weather (Milestone 4)",-0.0017,-0.2,-4.4,6.2,0.939,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
+H1,Total entries,"Main, spec v2 weather (Milestone 4) (Poisson)",0.0208,2.1,-0.3,4.5,0.0796,"Poisson; jackknife by county (CV3), t with 18 df",111990,183
+H1,Weighted by station size,"Main: 2023 minus 2017-2019, rain and wind controls",0.0153,1.5,-0.8,4.4,0.183,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
+H1,Typical station,"Main: 2023 minus 2017-2019, rain and wind controls",-0.0011,-0.1,-4.2,5.7,0.959,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
+H1,Total entries,"Main: 2023 minus 2017-2019, rain and wind controls (Poisson)",0.0216,2.2,0,4.4,0.0484,"Poisson; jackknife by county (CV3), t with 18 df",111990,183
+H1,Weighted by station size,"Main, jackknife by county (CV3) instead of the bootstrap",0.0153,1.5,-1,4.1,0.214,"jackknife by county (CV3), t with 18 df",111990,183
+H1,Weighted by station size,Only 2017 as the year without TPASS,0.008,0.8,-2.3,3.8,0.569,"wild cluster bootstrap by county (19 counties, 999 draws)",55995,183
+H1,Typical station,Only 2017 as the year without TPASS,-0.0188,-1.9,-6,3.7,0.484,"wild cluster bootstrap by county (19 counties, 999 draws)",55995,183
+H1,Weighted by station size,Only 2018 as the year without TPASS,0.0241,2.4,0.3,5.4,0.03,"wild cluster bootstrap by county (19 counties, 999 draws)",55996,183
+H1,Typical station,Only 2018 as the year without TPASS,0.0089,0.9,-3.1,7.1,0.69,"wild cluster bootstrap by county (19 counties, 999 draws)",55996,183
+H1,Weighted by station size,Only 2019 as the year without TPASS,0.0132,1.3,-1.5,4.6,0.345,"wild cluster bootstrap by county (19 counties, 999 draws)",55993,183
+H1,Typical station,Only 2019 as the year without TPASS,0.007,0.7,-4.6,7.3,0.797,"wild cluster bootstrap by county (19 counties, 999 draws)",55993,183
+H1,Weighted by station size,Without rain and wind controls,0.0155,1.6,-1.6,5,0.267,"wild cluster bootstrap by county (19 counties, 999 draws)",111990,183
+H1,Typical station,Without rain and wind controls,-0.0027,-0.3,-4.6,6.2,0.906,"wild cluster bootstrap by county (19 counties, 999 draws)",111990,183
+H1,Weighted by station size,Without holiday long weekends,0.0116,1.2,-1.4,3.9,0.368,"wild cluster bootstrap by county (19 counties, 999 draws)",107964,183
+H1,Typical station,Without holiday long weekends,-0.004,-0.4,-4.6,5.3,0.869,"wild cluster bootstrap by county (19 counties, 999 draws)",107964,183
+H1,Weighted by station size,Workdays only,0.0141,1.4,-0.9,4.2,0.218,"wild cluster bootstrap by county (19 counties, 999 draws)",79233,183
+H1,Typical station,Workdays only,0.0011,0.1,-3.4,4.9,0.941,"wild cluster bootstrap by county (19 counties, 999 draws)",79233,183
+H1,Weighted by station size,Days off only,0.0271,2.7,-0.6,6.7,0.103,"wild cluster bootstrap by county (19 counties, 999 draws)",32757,183
+H1,Typical station,Days off only,0.0012,0.1,-6.7,8,0.979,"wild cluster bootstrap by county (19 counties, 999 draws)",32757,183
+H1,Weighted by station size,After window Jul 1 - Aug 27 (1280 pass still valid),0.0157,1.6,-1,4.4,0.238,"wild cluster bootstrap by county (19 counties, 999 draws)",87103,183
+H1,Typical station,After window Jul 1 - Aug 27 (1280 pass still valid),-0.0132,-1.3,-6.1,5.6,0.609,"wild cluster bootstrap by county (19 counties, 999 draws)",87103,183
+H1,Weighted by station size,"After window Aug 28 - Sep 30, without Yilan",0.0153,1.5,-2.4,7.1,0.431,"wild cluster bootstrap by county (18 counties, 999 draws)",63458,167
+H1,Typical station,"After window Aug 28 - Sep 30, without Yilan",0.031,3.1,-1.2,8.9,0.179,"wild cluster bootstrap by county (18 counties, 999 draws)",63458,167
+H1,Weighted by station size,"Without Kaohsiung (city pass from Apr 27, 2023)",0.0176,1.8,-0.7,4.8,0.14,"wild cluster bootstrap by county (18 counties, 999 draws)",105258,172
+H1,Typical station,"Without Kaohsiung (city pass from Apr 27, 2023)",0.0019,0.2,-4.1,6,0.933,"wild cluster bootstrap by county (18 counties, 999 draws)",105258,172
+H1,Weighted by station size,"Without Yilan (bus-only pass from Aug 28, 2023)",0.0205,2.1,-0.4,5.7,0.0991,"wild cluster bootstrap by county (18 counties, 999 draws)",102198,167
+H1,Typical station,"Without Yilan (bus-only pass from Aug 28, 2023)",0.0144,1.4,-2.5,6.9,0.481,"wild cluster bootstrap by county (18 counties, 999 draws)",102198,167
+H1,Weighted by station size,"Without the east coast (Yilan, Hualien, Taitung)",0.0246,2.5,-0.1,6.2,0.0571,"wild cluster bootstrap by county (16 counties, 999 draws)",89958,147
+H1,Typical station,"Without the east coast (Yilan, Hualien, Taitung)",0.0149,1.5,-2.1,5.6,0.431,"wild cluster bootstrap by county (16 counties, 999 draws)",89958,147
+H1,Weighted by station size,Without stations within 10 km of the other group,0.0145,1.5,-1.1,4.5,0.247,"wild cluster bootstrap by county (19 counties, 999 draws)",99750,163
+H1,Typical station,Without stations within 10 km of the other group,-0.0079,-0.8,-5.4,5.5,0.756,"wild cluster bootstrap by county (19 counties, 999 draws)",99750,163
+H1,Weighted by station size,Without stations within 20 km of the other group,0.0056,0.6,-2.4,6.6,0.727,"wild cluster bootstrap by county (17 counties, 999 draws)",80168,131
+H1,Typical station,Without stations within 20 km of the other group,-0.005,-0.5,-6.5,8.9,0.875,"wild cluster bootstrap by county (17 counties, 999 draws)",80168,131
+H1,Weighted by station size,With maximum temperature (check 15),0.0153,1.5,-0.9,4.4,0.196,"wild cluster bootstrap by county (19 counties, 999 draws)",111990,183
+H1,Typical station,With maximum temperature (check 15),-0.0011,-0.1,-4.2,5.4,0.96,"wild cluster bootstrap by county (19 counties, 999 draws)",111990,183
+H1,Weighted by station size,"Placebo: 2017 as the TPASS year, against the other two years without TPASS (check 16)",0.011,1.1,-1,4.2,0.363,"wild cluster bootstrap by county (19 counties, 999 draws)",83993,183
+H1,Typical station,"Placebo: 2017 as the TPASS year, against the other two years without TPASS (check 16)",0.0271,2.7,-0.9,6.5,0.113,"wild cluster bootstrap by county (19 counties, 999 draws)",83993,183
+H1,Weighted by station size,"Placebo: 2018 as the TPASS year, against the other two years without TPASS (check 16)",-0.0133,-1.3,-3.3,0.6,0.202,"wild cluster bootstrap by county (19 counties, 999 draws)",83993,183
+H1,Typical station,"Placebo: 2018 as the TPASS year, against the other two years without TPASS (check 16)",-0.015,-1.5,-3.7,0.8,0.169,"wild cluster bootstrap by county (19 counties, 999 draws)",83993,183
+H1,Weighted by station size,"Placebo: 2019 as the TPASS year, against the other two years without TPASS (check 16)",0.0023,0.2,-1.5,2.1,0.793,"wild cluster bootstrap by county (19 counties, 999 draws)",83993,183
+H1,Typical station,"Placebo: 2019 as the TPASS year, against the other two years without TPASS (check 16)",-0.012,-1.2,-5.1,2.6,0.609,"wild cluster bootstrap by county (19 counties, 999 draws)",83993,183
+H1,Weighted by station size,"Fake start: May-June against March-April, 2023 minus 2017-2019 (check 17)",0.0158,1.6,-0.7,3.6,0.122,"wild cluster bootstrap by county (19 counties, 999 draws)",89303,183
+H1,Typical station,"Fake start: May-June against March-April, 2023 minus 2017-2019 (check 17)",0.0084,0.8,-0.4,2,0.164,"wild cluster bootstrap by county (19 counties, 999 draws)",89303,183
+H1,Weighted by station size,Event study: average of weeks 0-12,0.0125,1.3,-1.4,3.9,0.349,"event study in two-week bins, SEs clustered by county",103755,183
+H1,Weighted by station size,Event study: joint test that the 3 two-week bins before July 1 are zero,NA,NA,NA,NA,0.0326,"Wald F = 3.64, SEs clustered by county",NA,NA
 H1,Weighted by station size,"Station means, every county assignment",0.0118,1.2,-2.3,4.4,0.488,"randomization inference, 75,582 assignments of 11 of 19 counties",NA,183
 H1,Typical station,"Station means, every county assignment",-0.0056,-0.6,-4.7,3.5,0.798,"randomization inference, 75,582 assignments of 11 of 19 counties",NA,183
-H1,Typical station,"Savings dose: per NT$1,000 a month saved (July counties, May-Dec)",0.0079,0.8,-1,2.6,0.388,SEs clustered by station,113274,120

@@ -6,7 +6,7 @@
 #   data/stations.csv        one row per TRA station: county, TPASS start, coordinates,
 #                            monthly savings with the pass, and whether it is in the sample
 #   data/station_day.csv.gz  sample stations, every day of 2017-2019 and 2022-2024,
-#                            with rain, wind and holiday flags
+#                            with rain, wind and holiday flags (spec v2 weather, and ERA5 for spec v3)
 
 source("R/00_setup.R")
 
@@ -82,14 +82,24 @@ station_cell <- read_csv(file.path(paths$data, "controls", "station_weather_cell
 weather <- read_csv(file.path(paths$data, "controls", "weather_daily.csv"),
                     col_types = cols(date = "D", .default = "d")) |>
   mutate(date = as.IDate(date))
+# ERA5 weather for spec v3 (rain, gusts and maximum temperature), keyed by the cell's coordinates
+station_cell_xy <- read_csv(file.path(paths$data, "controls", "station_weather_cell.csv"),
+                            col_types = cols(code = "c", .default = "d")) |>
+  transmute(code, cell_lat = round(cell_lat, 1), cell_lon = round(cell_lon, 1))
+era5 <- read_csv(file.path(paths$data, "controls", "weather_daily_era5.csv"),
+                 col_types = cols(date = "D", .default = "d")) |>
+  transmute(cell_lat = round(cell_lat, 1), cell_lon = round(cell_lon, 1), date = as.IDate(date),
+            rain_era5 = rain_mm, gust_era5 = gust_kmh, tmax_era5 = tmax_c)
 
 panel <- daily[year(date) %in% c(2017:2019, 2022:2024)] |>
   as_tibble() |>
   inner_join(stations |> filter(in_sample) |> select(code), by = "code") |>
   left_join(station_cell, by = "code") |>
   left_join(weather, by = c("cell", "date")) |>      # weather only for May-Dec of 2017-2019 and 2023
+  left_join(station_cell_xy, by = "code") |>
+  left_join(era5, by = c("cell_lat", "cell_lon", "date")) |>
   left_join(calendar, by = "date") |>
-  select(code, date, entries, rain_mm, gust_kmh, day_off, long_weekend)
+  select(code, date, entries, rain_mm, gust_kmh, rain_era5, gust_era5, tmax_era5, day_off, long_weekend)
 fwrite(panel, file.path(paths$data, "station_day.csv.gz"))
 cat("Saved data/station_day.csv.gz:", format(nrow(panel), big.mark = ","), "station-days,",
     n_distinct(panel$code), "stations\n")

@@ -16,7 +16,7 @@
 # Output: data/controls/ and data/air/monitors.csv
 # The fare file (171 MB) is used only when distance_to_hubs.csv is missing, the weather API
 # (about 20 minutes per year) only for years missing from weather_daily.csv, and the ERA5 request
-# (about 10 minutes per year) only when weather_daily_era5.csv is missing.
+# (about 10 minutes per year and part) only for parts missing from data-raw/controls/.
 
 source("R/00_setup.R")
 raw_dir <- file.path(paths$raw, "controls")
@@ -165,27 +165,30 @@ get_era5 <- function(cl, start, end) {
     tmax_c = value(res[[k]]$daily$temperature_2m_max)))
 }
 
-# May to December of each year; each year is saved in data-raw as soon as it is complete
+# March to December of each year, in two parts (May-December first; March-April added for check 17,
+# the fake start). Each part is saved in data-raw as soon as it is complete and downloaded only once.
 era5_file <- file.path(out_dir, "weather_daily_era5.csv")
-if (!file.exists(era5_file)) {
-  batches <- split(era5_cells, ceiling(seq_len(nrow(era5_cells)) / 10))
-  for (y in weather_years) {
-    f <- file.path(raw_dir, paste0("era5_", y, ".csv"))
-    if (file.exists(f)) next
+era5_parts <- expand_grid(y = weather_years, part = c("may_dec", "mar_apr")) |>
+  mutate(file = file.path(raw_dir, paste0("era5_", y, if_else(part == "may_dec", "", "_mar_apr"), ".csv")),
+         start = paste0(y, if_else(part == "may_dec", "-05-01", "-03-01")),
+         end = paste0(y, if_else(part == "may_dec", "-12-31", "-04-30")),
+         label = paste("Open-Meteo ERA5 daily weather,", if_else(part == "may_dec", "May-Dec", "Mar-Apr"), y,
+                       "(122 cells, 10 per request)"))
+batches <- split(era5_cells, ceiling(seq_len(nrow(era5_cells)) / 10))
+for (k in seq_len(nrow(era5_parts))) {
+  p <- era5_parts[k, ]
+  if (!file.exists(p$file)) {
     map_dfr(seq_along(batches), \(i) {
-      message("ERA5 ", y, " batch ", i, "/", length(batches))
-      Sys.sleep(40)                                     # stay inside the API's free-use limits
-      get_era5(batches[[i]], paste0(y, "-05-01"), paste0(y, "-12-31"))
-    }) |> write_csv(f)
+      message("ERA5 ", p$y, " ", p$part, " batch ", i, "/", length(batches))
+      Sys.sleep(30)                                     # stay inside the API's free-use limits
+      get_era5(batches[[i]], p$start, p$end)
+    }) |> write_csv(p$file)
   }
-  map_dfr(weather_years, \(y) read_csv(file.path(raw_dir, paste0("era5_", y, ".csv")), show_col_types = FALSE)) |>
-    write_csv(era5_file)
+  download_logged("https://archive-api.open-meteo.com/v1/archive?models=era5", p$file, p$label)
 }
-for (y in weather_years) {
-  f <- file.path(raw_dir, paste0("era5_", y, ".csv"))
-  if (file.exists(f)) download_logged("https://archive-api.open-meteo.com/v1/archive?models=era5", f,
-                                      paste("Open-Meteo ERA5 daily weather, May-Dec", y, "(122 cells, 10 per request)"))
-}
+map_dfr(era5_parts$file, \(f) read_csv(f, show_col_types = FALSE)) |>
+  arrange(cell_lat, cell_lon, date) |>
+  write_csv(era5_file)
 era5 <- read_csv(era5_file, show_col_types = FALSE)
 cat("ERA5 weather:", nrow(era5), "cell-days for", nrow(era5_cells), "cells | missing values:",
     sum(is.na(era5$rain_mm)), "rain,", sum(is.na(era5$gust_kmh)), "gust,", sum(is.na(era5$tmax_c)), "temperature\n")

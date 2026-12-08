@@ -1,0 +1,34 @@
+item,measure,value,unit,note
+0. Effect,"Change in total entries, estimate",2.1834968725249926,percent,"Poisson, July counties, July-September 2023 (results.csv)"
+0. Effect,"Change in total entries, upper_limit",4.3969138072092795,percent,"Poisson, July counties, July-September 2023 (results.csv)"
+1. Added entries,"Mean daily entries, July-county sample stations, Jul-Sep 2023",476837.27173913043,entries a day,120 stations
+1. Added entries,"Mean daily entries, all July-county stations, Jul-Sep 2023",490232.47826086957,entries a day,148 stations; the same percent effect assumed at stations outside the sample
+1. Added entries,"Added entries a day, sample stations, at the estimate",10189.245068062364,entries a day,
+1. Added entries,"Added entries a day, all July-county stations, at the estimate",10475.479072987166,entries a day,
+1. Added entries,"Added entries, July-September 2023, all July-county stations, at the estimate",963744.0747148192,entries,92 days
+1. Added entries,"Added entries a day, sample stations, at the upper limit",20083.087779525926,entries a day,
+1. Added entries,"Added entries a day, all July-county stations, at the upper limit",20647.257412113162,entries a day,
+1. Added entries,"Added entries, July-September 2023, all July-county stations, at the upper limit",1899547.681914411,entries,92 days
+2. Anyway,"Pass trips that would have been made anyway, at the estimate",91.54731385082476,percent of pass trips,"1 - [e / (100 + e)] / s, s = 25.28% (pass share of TRA trips, Sep 2023, national)"
+2. Anyway,"Pass trips that would have been made anyway, at the upper limit",83.3396844640865,percent of pass trips,"1 - [e / (100 + e)] / s, s = 25.28% (pass share of TRA trips, Sep 2023, national)"
+3. Pass trips,"Average TRA trip, 2019",46.77337876931681,km,"passenger-km / passengers (#45069, #30529)"
+3. Pass trips,"Average local-train trip, 2019",27.593446536415662,km,"區間列車 (#45069, #30529)"
+3. Pass trips,"Pass trips per added trip, at the estimate",11.83055874016538,trips,s x (100 + e) / e: trips with the pass discount for each trip TPASS added
+3. Pass trips,"Pass trips per added trip, at the upper limit",6.0022872786795,trips,s x (100 + e) / e: trips with the pass discount for each trip TPASS added
+4. Official comparison,"TRA entries, March 2024 against March 2023 (our data, all stations)",15.423572578391997,percent,
+4. Official comparison,"TRA trips, March 2024 against March 2023 (IOT Table 6.21)",15.42,percent,
+4. Official comparison,"TRA entries, June 2024 against June 2023 (our data, all stations)",12.700080329500496,percent,
+4. Official comparison,"TRA trips, June 2024 against June 2023 (IOT Table 6.21)",12.7,percent,
+5. Elasticities,"Predicted change in TRA trips, smallest (price 50% of the fare, elasticity -0.29)",5.62834622005549,percent,s x [(price ratio)^elasticity - 1]; Paulley et al. 2006; IOT p. 271
+5. Elasticities,"Predicted change in TRA trips, largest (price 30% of the fare, elasticity -0.50)",20.874754179102002,percent,a benchmark: constant elasticities are a rough guide for cuts this large
+6. CO2,"CO2 cut, July-September 2023, upper bound, average trip",11417.976488775505,t CO2,added trips at the upper limit x trip length x car g/km
+6. CO2,"Per month, average trip",3777.550645403309,t CO2 a month,
+6. CO2,"Value at the carbon fee, July-September 2023, average trip",3425392.946632651,NT$,"NT$300 a tonne is Taiwan's carbon fee, not a social cost of carbon"
+6. CO2,"CO2 cut, July-September 2023, upper bound, local-train trip",6735.911154739097,t CO2,added trips at the upper limit x trip length x car g/km
+6. CO2,"Per month, local-train trip",2228.524954047514,t CO2 a month,
+6. CO2,"Value at the carbon fee, July-September 2023, local-train trip",2020773.346421729,NT$,"NT$300 a tonne is Taiwan's carbon fee, not a social cost of carbon"
+6. CO2,"IOT: TPASS's CO2 cut (pp. 216-217, 430)",15321,t CO2 a month,"all of TPASS, all modes"
+6. CO2,IOT: TPASS's CO2 cut (p. 274),7406,t CO2 a month,"all of TPASS, all modes"
+6. CO2,"IOT: value of the CO2 cut at NT$300 a tonne (Table 6.66), in tonnes",28694.899999999998,t CO2 a month,NT$103.3 million a year / NT$300 / 12
+6. CO2,IOT's car CO2 cut in car-km,98.90984403899527,million car-km a month,"12,711 t / 128.51 g/km"
+6. CO2,IOT's scooter CO2 cut in scooter-km,29.637882983051785,million scooter-km a month,"2,610 t / 88.06 g/km"

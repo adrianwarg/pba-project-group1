@@ -18,7 +18,9 @@ execute:
 ```{r}
 #| label: setup
 library(tidyverse)
-tab <- \(f) read_csv(file.path("output", "tables", f), show_col_types = FALSE)
+# Milestone 4 reports the results of December 4, 2026 (spec v2 weather). R/04_analysis.R now writes
+# the spec v3 results, so the two tables used here are kept as they were in milestones/milestone4_tables/.
+tab <- \(f) read_csv(file.path("milestones", "milestone4_tables", f), show_col_types = FALSE)
 num <- \(x, d = 1) formatC(abs(x), format = "f", digits = d, big.mark = ",")
 pct <- \(x, d = 1) paste0(case_when(round(x, d) > 0 ~ "+", round(x, d) < 0 ~ "−", TRUE ~ ""), num(x, d), "%")
 

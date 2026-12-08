@@ -142,25 +142,27 @@ ggsave(file.path(paths$fig, "fig4_savings.png"), fig4, width = 8, height = 4, dp
 
 station_change |> count(group, name = "stations") |> print()
 
-# 5. Figure 5: weekly event study of the triple difference (total entries) -------------------------------
+# 5. Figure 5: event study of the triple difference in two-week bins (spec v3, check 13) ---------------
 es <- read_csv(file.path(paths$tab, "event_study_ddd.csv"), show_col_types = FALSE)
-fig5 <- ggplot(es, aes(x = ew, y = pct)) +
+fig5 <- ggplot(es, aes(x = bin + if_else(bin == 10, 1.5, 1) - 0.5, y = pct)) +
   geom_hline(yintercept = 0) +
   geom_vline(xintercept = -0.5, linetype = "dashed") +
-  geom_errorbar(aes(ymin = lo, ymax = hi), width = 0.2, color = "steelblue") +
+  geom_errorbar(aes(ymin = lo, ymax = hi), width = 0.3, color = "steelblue") +
   geom_point(color = "steelblue", size = 2) +
   scale_x_continuous(breaks = seq(-8, 12, 2)) +
-  labs(x = "Weeks before and after July 1",
+  labs(x = "Weeks before and after July 1 (two-week bins)",
        y = "Effect, stations weighted by size (%)",
        caption = paste("July counties vs. later counties, 2023 minus 2017-2019, with 95% intervals.",
-                       "Week -1 is set to 0.\nStations weighted by their entries in May-June 2017-2019.",
-                       "Standard errors clustered by station.")) +
+                       "Weeks -8 and -7 are set to 0.
+Stations weighted by their entries in May-June 2017-2019.",
+                       "Standard errors clustered by county.")) +
   theme_minimal(base_size = 14)
 ggsave(file.path(paths$fig, "fig5_event_study.png"), fig5, width = 8, height = 4.2, dpi = 200, bg = "white")
 
 # 6. Figure 6: main estimate and checks, for both estimates ----------------------------------------------
 est <- read_csv(file.path(paths$tab, "results.csv"), show_col_types = FALSE) |>
-  filter(part == "H1", !is.na(lo_pct), !str_detect(spec, "^Event study|^HonestDiD|^Savings dose")) |>
+  filter(part == "H1", !is.na(lo_pct),
+         !str_detect(spec, "^Event study|^HonestDiD|^Savings dose|^Placebo|^Fake start|^Main, ")) |>
   mutate(main = str_starts(spec, "Main") & estimand != "Total entries",
          spec = if_else(estimand == "Total entries", "Change in total entries (Poisson)", spec),
          estimand = if_else(estimand == "Total entries", "Weighted by station size", estimand),

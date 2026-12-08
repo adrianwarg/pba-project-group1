@@ -15,6 +15,13 @@ for (p in paths) dir.create(p, recursive = TRUE, showWarnings = FALSE)
 # Log points to percent change
 pct <- function(b) 100 * (exp(b) - 1)
 
+# Weather bins (analysis_plan.md, spec v3 section 2)
+rain_bins <- \(mm) cut(mm, c(-Inf, 10, 40, 80, 200, Inf), right = FALSE,
+                       labels = c("rain <10", "rain 10-40", "rain 40-80", "rain 80-200", "rain 200+"))
+gust_bins <- \(kmh) cut(kmh, c(-Inf, 60, 90, Inf), right = FALSE, labels = c("gust <60", "gust 60-90", "gust 90+"))
+tmax_bins <- \(c) cut(c, c(-Inf, 30, 32, 34, Inf), right = FALSE,
+                      labels = c("tmax <30", "tmax 30-32", "tmax 32-34", "tmax 34+"))
+
 # Download a file once and record it in data/manifest_downloads.csv
 # (source, URL, download date, size and MD5 checksum). Files already on disk are not downloaded again.
 manifest_file <- file.path(paths$data, "manifest_downloads.csv")
