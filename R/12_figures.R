@@ -54,14 +54,16 @@ save_fig(fig1, "fig1_entries.png", height = 3.2)
 # 2. Causal diagram (dagitty, as in PBA 5) -----------------------------------------------------------------
 # Station-year effects close the path through County, day effects the path through Calendar, and the
 # years 2017-2019 remove each group's usual summer pattern. Changes in 2023 that hit only some counties
-# (drawn as <->) stay open, so the paper checks them.
+# stay open, because unobserved local factors may link them to which counties got the pass in July. The
+# paper checks them. As in PBA 5, the unobserved factor is its own node, drawn in a dashed box.
 dag <- dagitty('dag {
   "TPASS on TRA"          [exposure, pos="0,1"]
   "TRA entries"           [outcome, pos="2.4,1"]
   County                  [pos="1.2,0"]
   "Rain and wind"         [pos="1.2,0.62"]
-  "Changes in 2023"       [pos="1.2,1.6"]
-  Calendar                [pos="1.2,2.6"]
+  "Changes in 2023"       [pos="1.45,1.35"]
+  "Local factors"         [latent, pos="1.2,2.2"]
+  Calendar                [pos="1.2,3.15"]
   "Usual summer pattern"  [pos="3.75,1"]
   County -> "TPASS on TRA"
   County -> "TRA entries"
@@ -71,48 +73,59 @@ dag <- dagitty('dag {
   Calendar -> "Usual summer pattern"
   "Usual summer pattern" -> "TRA entries"
   "Rain and wind" -> "TRA entries"
+  "Local factors" -> "TPASS on TRA"
+  "Local factors" -> "Changes in 2023"
   "Changes in 2023" -> "TRA entries"
-  "Changes in 2023" <-> "TPASS on TRA"
   "TPASS on TRA" -> "TRA entries"
 }')
 print(adjustmentSets(dag, "TPASS on TRA", "TRA entries"))
 labels2 <- c(Calendar = "Calendar\n(holidays, school break,\nCOVID recovery)",
              `Usual summer pattern` = "Each group's\nusual summer\npattern",
+             `Local factors` = "Unobserved\nlocal factors",
              `Changes in 2023` = "Changes in 2023\nin some counties")
 xy <- coordinates(dag)
 nodes <- tibble(name = names(xy$x), x = xy$x, y = -xy$y,
                 label = coalesce(labels2[name], name),
                 key = name %in% c("TPASS on TRA", "TRA entries"),
-                hw = 0.03 * map_dbl(str_split(label, "\n"), \(l) max(nchar(l))) + 0.06,
-                hh = 0.13 * (str_count(label, "\n") + 1))
-# Each arrow starts and ends at the edge of its labels' boxes
-edges_xy <- as_tibble(dagitty::edges(dag)[, c("v", "w", "e")]) |>
-  mutate(across(c(v, w, e), as.character)) |>
-  left_join(nodes |> select(v = name, x0 = x, y0 = y, hw0 = hw, hh0 = hh), by = "v") |>
-  left_join(nodes |> select(w = name, x1 = x, y1 = y, hw1 = hw, hh1 = hh), by = "w") |>
-  mutate(dx = x1 - x0, dy = y1 - y0,
-         s0 = pmin(hw0 / abs(dx), hh0 / abs(dy)), s1 = pmin(hw1 / abs(dx), hh1 / abs(dy)),
-         xs = x0 + s0 * dx, ys = y0 + s0 * dy, xe = x1 - s1 * dx, ye = y1 - s1 * dy,
+                latent = name == "Local factors",
+                chars = map_dbl(str_split(label, "\n"), \(l) max(nchar(l))) * if_else(key, 1.25, 1),
+                lines = str_count(label, "\n") + 1)
+edges_dag <- as_tibble(dagitty::edges(dag)[, c("v", "w")]) |>
+  mutate(across(c(v, w), as.character),
          kind = case_when(v == "TPASS on TRA" & w == "TRA entries" ~ "effect",
-                          v == "Changes in 2023" | w == "Changes in 2023" ~ "open",
+                          v %in% c("Local factors", "Changes in 2023") ~ "open",
                           TRUE ~ "closed"))
-# Dashed edges get their arrow heads from a short solid stub at each arrow end, so the heads stay solid
 head <- arrow(length = unit(2.2, "mm"), type = "closed")
-dashed <- filter(edges_xy, kind == "open")
-stubs <- bind_rows(dashed |> mutate(x0 = xe - 0.01 * dx, y0 = ye - 0.01 * dy, x1 = xe, y1 = ye),
-                   dashed |> filter(e == "<->") |> mutate(x0 = xs + 0.01 * dx, y0 = ys + 0.01 * dy, x1 = xs, y1 = ys))
-fig2 <- ggplot() +
-  geom_segment(data = filter(edges_xy, kind != "open"), aes(xs, ys, xend = xe, yend = ye, color = kind),
-               linewidth = 0.5, arrow = head) +
-  geom_segment(data = dashed, aes(xs, ys, xend = xe, yend = ye, color = kind), linewidth = 0.5, linetype = "22") +
-  geom_segment(data = stubs, aes(x0, y0, xend = x1, yend = y1, color = kind), linewidth = 0.5, arrow = head) +
-  geom_label(data = nodes, aes(x, y, label = label, fontface = if_else(key, "bold", "plain")),
-             size = 3.4, color = col[["ink"]], fill = "white", linewidth = 0, lineheight = 0.9,
-             label.padding = unit(0.08, "lines")) +
-  scale_color_manual(values = c(effect = col[["july"]], open = col[["ink2"]], closed = col[["context"]]), guide = "none") +
-  coord_cartesian(xlim = c(-0.45, 4.2), ylim = c(-3.0, 0.15)) +
-  theme_void()
-save_fig(fig2, "fig2_causal_diagram.png", height = 3.6)
+# Each arrow starts and ends just outside its labels. Label sizes are set in inches (about 0.031 in per
+# character and 0.064 in per line, each side), so the paper and the slide versions both fit.
+draw_dag <- function(width, height, xlim = c(-0.45, 4.2), ylim = c(-3.6, 0.15)) {
+  per_x <- width / diff(xlim)
+  per_y <- height / diff(ylim)
+  box <- nodes |> mutate(hw = (0.031 * chars + 0.05) / per_x, hh = (0.064 * lines + 0.05) / per_y)
+  e <- edges_dag |>
+    left_join(box |> select(v = name, x0 = x, y0 = y, hw0 = hw, hh0 = hh), by = "v") |>
+    left_join(box |> select(w = name, x1 = x, y1 = y, hw1 = hw, hh1 = hh), by = "w") |>
+    mutate(dx = x1 - x0, dy = y1 - y0,
+           s0 = pmin(hw0 / abs(dx), hh0 / abs(dy)), s1 = pmin(hw1 / abs(dx), hh1 / abs(dy)),
+           xs = x0 + s0 * dx, ys = y0 + s0 * dy, xe = x1 - s1 * dx, ye = y1 - s1 * dy)
+  # Dashed edges get their arrow heads from a short solid stub at the end, so the heads stay solid
+  dashed <- filter(e, kind == "open")
+  stubs <- dashed |> mutate(xs = xe - 0.01 * dx, ys = ye - 0.01 * dy)
+  ggplot() +
+    geom_segment(data = filter(e, kind != "open"), aes(xs, ys, xend = xe, yend = ye, color = kind),
+                 linewidth = 0.5, arrow = head) +
+    geom_segment(data = dashed, aes(xs, ys, xend = xe, yend = ye, color = kind), linewidth = 0.5, linetype = "22") +
+    geom_segment(data = stubs, aes(xs, ys, xend = xe, yend = ye, color = kind), linewidth = 0.5, arrow = head) +
+    geom_label(data = nodes, aes(x, y, label = label, fontface = if_else(key, "bold", "plain"),
+                                 linewidth = if_else(latent, 0.4, 0), linetype = if_else(latent, "22", "solid")),
+               size = 3.4, color = col[["ink"]], border.colour = col[["ink2"]], fill = "white", lineheight = 0.9,
+               label.padding = unit(0.2, "lines"), label.r = unit(0, "lines")) +
+    scale_linewidth_identity() + scale_linetype_identity() +
+    scale_color_manual(values = c(effect = col[["july"]], open = col[["ink2"]], closed = col[["context"]]), guide = "none") +
+    coord_cartesian(xlim = xlim, ylim = ylim, expand = FALSE) +
+    theme_void()
+}
+save_fig(draw_dag(7, 3.9), "fig2_causal_diagram.png", height = 3.9)
 
 # 3. The weekly summer gap, 2023 against 2017-2019 ---------------------------------------------------------
 gap <- tab("weekly_gap.csv") |>
@@ -248,7 +261,7 @@ save_slide <- \(p, file, height, width = 5.8) {
   ggsave(file.path(paths$fig, "slides", file), p, width = width, height = height, dpi = 300, bg = "white")
 }
 save_slide(fig1 + labs(y = "Thousands a day"), "entries.png", height = 1.95)
-save_slide(fig2, "causal_diagram.png", height = 2.0)
+save_slide(draw_dag(5.8, 2.2), "causal_diagram.png", height = 2.2)
 save_slide(fig3 + labs(y = "Gap between the groups"), "weekly_gap.png", height = 1.95)
 save_slide(fig4, "event_study.png", height = 1.8)
 fig5_slide <- fig5 +

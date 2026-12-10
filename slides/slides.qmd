@@ -146,7 +146,7 @@ $\ln(Y_{st}+1) = \beta\, J_s S_t + \delta\, J_s S_t T_t + \mathbf{W}_{st}'\gamma
 
 \includegraphics[width=\linewidth]{causal_diagram}
 
-\smallnote{Station-year effects close the county path, day effects the calendar path, and earlier summers the usual pattern.}
+\smallnote{Station-year effects, day effects and the 2017--2019 summers close the grey paths.}
 
 \takeaway{One path stays open: changes in 2023 that hit only some counties.}
 
