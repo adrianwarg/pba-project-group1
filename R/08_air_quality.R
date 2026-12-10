@@ -1,4 +1,4 @@
-# Air quality at the Ministry of Environment monitors (question 4 in analysis_plan.md, spec v3).
+# Air quality at the Ministry of Environment monitors: could the comparison detect an effect?
 #
 # Sources (Ministry of Environment open data API; the key is the public one on the dataset pages):
 #   Hourly air quality index with pollutant concentrations for every monitor (data.gov.tw #151824,
@@ -8,10 +8,9 @@
 # Output:
 #   data-raw/air/aqi_hourly_<year>.csv.gz   every hourly row, as downloaded (not in git)
 #   data/air/monitor_day.csv.gz             daily mean NO2 and PM2.5 per monitor, May-September
-#   data/air/monitor_sample.csv             general monitors and which pollutant samples they enter
-#   output/tables/air_monitor_sample.csv, air_leverage.csv, air_gate.csv   sample, leverage and gate
-# 2023 was to be downloaded only for a pollutant that passed the gate in section 7, which uses
-# 2017-2019 alone (spec v3). Neither NO2 nor PM2.5 passed (December 7, 2026), so 2023 is not used.
+#   output/tables/air_gate.csv               what the comparison could detect in 2017-2019
+# 2023 was to be downloaded only for a pollutant that passed the gate in section 6. Neither NO2 nor
+# PM2.5 passed, so the 2023 data are not used.
 
 source("R/00_setup.R")
 source("R/wild_boot.R")
@@ -101,12 +100,11 @@ if (!file.exists(day_file)) {
 }
 monitor_day <- read_csv(day_file, col_types = cols(siteid = "c", date = "D", .default = "d"))
 
-# 4. Monitor sample (spec v3 section 6) -----------------------------------------------------------------
+# 4. Monitor sample -----------------------------------------------------------------
 # General monitors (一般站) in the counties with TRA stations, without Kaohsiung (city pass from
 # April 27, 2023) and Yilan (bus-only pass from August 28, 2023). A monitor enters a pollutant's sample
-# if it has a valid daily mean on at least 90% of the 153 days in each year's window. PM2.5 also
-# leaves the sample if more than 15% of its valid hours in 2017-2019 are ND. For the gate this uses
-# 2017-2019; the same rule is applied to 2023 when it is downloaded.
+# if it has a valid daily mean on at least 90% of the 153 days in each year's window, 2017-2019. PM2.5
+# also leaves the sample if more than 15% of its valid hours are ND.
 general <- monitors |>
   filter(sitetype == "一般站", !is.na(cohort), !county %in% c("Kaohsiung City", "Yilan County")) |>
   mutate(july = cohort == "Wave 1", cell_lat = round(lat, 1), cell_lon = round(lon, 1))
@@ -124,15 +122,7 @@ general <- general |>
   left_join(coverage, by = "siteid") |>
   left_join(nd_share, by = "siteid") |>
   mutate(in_no2 = coalesce(no2_ok, FALSE), in_pm25 = coalesce(pm25_ok, FALSE) & coalesce(pm25_nd_share <= 0.15, FALSE))
-write_excel_csv(general |> select(siteid, sitename, county, cohort, lat, lon, no2_ok, pm25_ok, pm25_nd_share, in_no2, in_pm25),
-                file.path(out_dir, "monitor_sample.csv"))
-sample_counts <- general |>
-  pivot_longer(c(in_no2, in_pm25), names_to = "pollutant", values_to = "inside") |>
-  mutate(pollutant = if_else(pollutant == "in_no2", "NO2", "PM2.5"), group = if_else(july, "July counties", "Later counties")) |>
-  group_by(pollutant, group) |>
-  summarise(general_monitors = n(), in_sample = sum(inside), counties = n_distinct(county[inside]), .groups = "drop")
-write_csv(sample_counts, file.path(paths$tab, "air_monitor_sample.csv"))
-print(sample_counts)
+cat("Monitors in the NO2 sample:", sum(general$in_no2), "| PM2.5:", sum(general$in_pm25), "\n")
 cat("PM2.5 ND share of valid hours, 2017-2019: max", round(max(general$pm25_nd_share, na.rm = TRUE), 3),
     "| monitors above 15%:", sum(general$pm25_nd_share > 0.15, na.rm = TRUE), "\n")
 
@@ -153,28 +143,7 @@ air_panel <- function(pollutant, years) {
 }
 air_rhs <- \(target) c("D", target, "rain_bin", "gust_bin", "tmax_bin")
 
-# 6. Leverage by county, before any 2023 air data -------------------------------------------------------
-# The share of the 2023 estimate's precision that comes from each county: the D2023 term residualized
-# on the other regressors and the fixed effects (Frisch-Waugh-Lovell), squared and summed by county.
-# 2017-2019 use the days with a valid mean; 2023 assumes every day is valid.
-leverage <- map_dfr(c("no2", "pm25"), \(pol) {
-  d <- air_panel(pol, c(air_years, 2023)) |>
-    filter(year == 2023 | !is.na(value)) |>
-    mutate(D23 = D * (year == 2023)) |>
-    filter(!is.na(rain_bin), !is.na(gust_bin), !is.na(tmax_bin))
-  X <- model.matrix(~ D23 + D + rain_bin + gust_bin + tmax_bin, d)[, -1]
-  Xd <- demean(X, f = d[c("site_yr", "date_f")], as.matrix = TRUE)
-  Xd <- Xd[, colSums(abs(Xd)) > 1e-8, drop = FALSE]
-  r <- lm.fit(Xd[, colnames(Xd) != "D23", drop = FALSE], Xd[, "D23"])$residuals
-  tibble(county = d$county, july = d$july, siteid = d$siteid, r2 = r^2) |>
-    group_by(county, july) |>
-    summarise(monitors = n_distinct(siteid), share = sum(r2), .groups = "drop") |>
-    mutate(pollutant = if_else(pol == "no2", "NO2", "PM2.5"), share = share / sum(share))
-}) |> arrange(pollutant, desc(share))
-write_csv(leverage, file.path(paths$tab, "air_leverage.csv"))
-print(leverage |> mutate(share = round(100 * share, 1)), n = Inf)
-
-# 7. Gate, before any 2023 air data (spec v3 section 6) ---------------------------------------------------
+# 6. Gate, before any 2023 air data ---------------------------------------------------
 # Each of 2017, 2018 and 2019 in turn as the TPASS year, against the other two. Statistic: the largest,
 # over the three years, of the larger of the smallest detectable effect and the absolute placebo
 # estimate. A pollutant passes if it is 5% or less; only then are its 2023 data downloaded.

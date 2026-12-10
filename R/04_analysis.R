@@ -1,18 +1,14 @@
-# Estimates, as written in analysis_plan.md (spec v2, November 16, 2026; spec v3, December 3-7; spec v4,
-# December 7).
-#
 # Did TPASS coverage of TRA trains from July 1, 2023 raise the number of TRA trips?
-# Triple difference: July-county stations vs. later-county stations, July-September vs. May-June,
-# 2023 minus 2017-2019. Estimates: the change with stations weighted by their entries before TPASS
-# (the headline), the change at a typical station (every station counts the same), and the change
-# in total entries (Poisson). Inference: wild cluster bootstrap by county; the 95% interval inverts
-# the same restricted test that gives the p-value (changed December 4, 2026; analysis_plan.md).
-# Weather: ERA5 rain and gust bins (spec v3). The main estimates with the spec v2 weather, which
-# Milestone 4 reports, are run first, so they use the same bootstrap draws as on December 4.
+#
+# Triple difference: July-county stations against later-county stations, July-September against
+# May-June, 2023 minus 2017-2019. Three versions: stations weighted by their usual entries (the main
+# estimate), every station counted the same (a typical station), and the change in total entries
+# (Poisson). Inference: wild cluster bootstrap by county; the 95% interval inverts the same test that
+# gives the p-value. Weather: ERA5 rain and gust bins. The checks are numbered as in analysis_plan.md.
 #
 # Needs: data/station_day.csv.gz and data/stations.csv (03_build_panel.R), R/wild_boot.R.
-# Output: output/tables/results.csv (every estimate), precision.csv, ladder.csv, event_study_ddd.csv,
-#         event_study_pretest.csv, headline_leave_one_county_out.csv, poisson_leave_one_county_out.csv
+# Output: output/tables/results.csv (every estimate), precision.csv, event_study_ddd.csv,
+#         headline_leave_one_county_out.csv
 # Takes about 15 minutes, most of it in the bootstrap.
 
 source("R/00_setup.R")
@@ -59,7 +55,7 @@ cat("Stations:", n_distinct(bal$code), "(", n_distinct(bal$code[bal$july]), "in 
 
 # 2. Helpers -----------------------------------------------------------------------------------------
 # Station-days in a before window and an after window, with the treatment terms. D23 is 1 at
-# July-county stations in the after window of the TPASS year (2023, or a fake year in check 16).
+# July-county stations in the after window of the TPASS year (2023, or a placebo year).
 ddd_data <- function(dat = bal, years = c(base_years, 2023), window = c("07-01", "09-30"),
                      before = c("05-01", "06-30"), tpass_year = 2023) {
   dat |>
@@ -83,7 +79,7 @@ add <- function(part, estimand, spec, b, lo, hi, p, inference, n_obs = NA, stati
 }
 estimands <- c(weighted = "Weighted by station size", typical = "Typical station")
 # Each check gets its own seed, derived from its label, so that adding or dropping a check does not
-# change the draws of the others (spec v4). The main estimates keep the seed set at the top.
+# change the draws of the others. The main estimates keep the seed set at the top.
 seed_of <- \(label) { u <- utf8ToInt(label); sum(u * seq_along(u)) %% .Machine$integer.max }
 run <- function(spec, d, weather = "era5", B = B_check, reseed = TRUE) {
   if (reseed) set.seed(seed_of(spec))
@@ -121,18 +117,17 @@ add_poisson <- function(spec, d, weather = "era5") {
 # 3. H1: main estimates ------------------------------------------------------------------------------
 main_d <- ddd_data()
 t0 <- Sys.time()
-# Milestone 4 (spec v2 weather), first, so that it uses the draws of December 4
-run("Main, spec v2 weather (Milestone 4)", main_d, weather = "v2", B = B_main, reseed = FALSE)
-add_poisson("Main, spec v2 weather (Milestone 4) (Poisson)", main_d, weather = "v2")
-# Spec v3: ERA5 weather
+# With the earlier weather data (Open-Meteo, as in Milestone 4) first, so that it keeps the draws it had there
+run("Main, earlier weather data (Milestone 4)", main_d, weather = "v2", B = B_main, reseed = FALSE)
+add_poisson("Main, earlier weather data (Milestone 4) (Poisson)", main_d, weather = "v2")
+# The main estimates, with ERA5 weather
 main_wb <- run("Main: 2023 minus 2017-2019, rain and wind controls", main_d, B = B_main, reseed = FALSE)
 cat(sprintf("Main estimates: %.0f s\n", as.numeric(difftime(Sys.time(), t0, units = "secs"))))
 fit_w <- feols(y ~ D + D23 + rain_bin + gust_bin | code^year + date, main_d, weights = ~w, cluster = ~county)
 cat("Check: fixest gives the same weighted estimate:", round(coef(fit_w)[["D23"]], 6), "\n")
 jk_pois <- add_poisson("Main: 2023 minus 2017-2019, rain and wind controls (Poisson)", main_d)
-write_csv(jk_pois$loo, file.path(paths$tab, "poisson_leave_one_county_out.csv"))
 
-# Appendix (spec v3 section 1): the headline without each county in turn, and its CV3 interval
+# The main estimate without each county in turn, and its jackknife (CV3) interval
 jk_head <- jackknife(\(x) coef(feols(y ~ D + D23 + rain_bin + gust_bin | code^year + date, x, weights = ~w))[["D23"]],
                      main_d)
 write_csv(jk_head$loo, file.path(paths$tab, "headline_leave_one_county_out.csv"))
@@ -142,18 +137,13 @@ add("H1", estimands[["weighted"]], "Main, jackknife by county (CV3) instead of t
     sprintf("jackknife by county (CV3), t with %d df", jk_head$G - 1), nrow(main_d), n_distinct(main_d$code))
 
 main <- bind_rows(res) |> filter(str_starts(spec, "Main: "))
-hi_total <- main$hi_pct[main$estimand == "Total entries"]
 tibble(estimand = main$estimand,
        se = c(map_dbl(main_wb, "se"), jk_pois$se),
        mde_pct = c(pct(map_dbl(main_wb, "mde")), pct((jk_pois$t_crit + qnorm(0.8)) * jk_pois$se)),
-       largest_effect_allowed_pct = main$hi_pct,
-       # If TPASS added at most this share of total entries, and 25.28% of TRA trips were made with a pass
-       # (IOT 2026, Table 6.1: September 2023), at least this share of pass trips would have happened anyway.
-       pass_trips_anyway_min = 1 - (hi_total / (100 + hi_total)) / 0.2528) |>
+       largest_effect_allowed_pct = main$hi_pct) |>
   write_csv(file.path(paths$tab, "precision.csv"))
 
-# 4. H1: checks (analysis_plan.md: spec v2 checks 1-11 and spec v3 checks 15-17; the region splits and
-#    the storm-day check were dropped in spec v4) ------------------------------------------------------
+# 4. Checks -------------------------------------------------------------------------------------------
 for (yr in base_years) run(paste("Only", yr, "as the year without TPASS"), ddd_data(years = c(yr, 2023)))
 run("Without rain and wind controls", main_d, weather = "none")
 run("Without holiday long weekends", main_d |> filter(!long_weekend))
@@ -176,32 +166,10 @@ run("Fake start: May-June against March-April, 2023 minus 2017-2019 (check 17)",
     ddd_data(before = c("03-01", "04-30"), window = c("05-01", "06-30")))
 cat(sprintf("All bootstrap runs: %.0f s\n", as.numeric(difftime(Sys.time(), t0, units = "secs"))))
 
-# 5. From a naive comparison to the triple difference (typical station; ladder.csv) ---------------------
-lad <- list()
-lad_add <- function(step, label, fit, term) {
-  ct <- coeftable(fit)
-  lad[[length(lad) + 1]] <<- tibble(step = step, label = label, b = ct[term, 1], se = ct[term, 2])
-}
-w1 <- bal |> filter(july)
-yoy <- w1 |> filter(year %in% c(2022, 2023), month(date) %in% 7:9) |> mutate(post = as.integer(year == 2023))
-lad_add(1, "Before-after: Jul-Sep 2023 vs. Jul-Sep 2022", feols(y ~ post | code, yoy, cluster = ~code), "post")
-pp <- w1 |> filter(year == 2023, month(date) %in% 5:9) |> mutate(post = as.integer(month(date) >= 7))
-lad_add(2, "Before-after: Jul-Sep vs. May-Jun 2023", feols(y ~ post | code, pp, cluster = ~code), "post")
-lad_add(3, "Difference-in-differences, 2023", feols(y ~ D | code + date, ddd_data(years = 2023), cluster = ~code), "D")
-lad_add(4, "Same comparison in 2017-2019 (no TPASS)",
-        feols(y ~ D | code^year + date, ddd_data(years = base_years), cluster = ~code), "D")
-typ <- main |> filter(estimand == "Typical station")
-bind_rows(lad) |>
-  mutate(pct = pct(b), lo = pct(b - 1.96 * se), hi = pct(b + 1.96 * se)) |>
-  bind_rows(tibble(step = 5, label = "Triple difference with rain and wind controls (county bootstrap)",
-                   b = typ$estimate, se = NA, pct = typ$pct, lo = typ$lo_pct, hi = typ$hi_pct)) |>
-  write_csv(file.path(paths$tab, "ladder.csv"))
-
-# 6. Event study in two-week bins and the power of its pre-test (check 13, revised in spec v3; the
-#    HonestDiD bounds were dropped in spec v4) ----------------------------------------------------------
+# 5. Event study in two-week bins (check 13) -----------------------------------------------------------
 # Weeks are counted from July 1 (week 0 is July 1-7). Bins of two weeks, named by their first week:
-# -8 (weeks -8 and -7, the reference), -6, -4, -2, and 0, 2, 4, 6, 8, 10 (weeks 10-12). Headline
-# weights, standard errors clustered by county. Long weekends are left out, as in spec v2.
+# -8 (weeks -8 and -7, the reference), -6, -4, -2, and 0, 2, 4, 6, 8, 10 (weeks 10-12). Main-estimate
+# weights, standard errors clustered by county. Long weekends are left out.
 es_d <- bal |>
   filter(year %in% c(base_years, 2023), !long_weekend) |>
   mutate(ew = as.integer(date - as.IDate(paste0(year, "-07-01"))) %/% 7) |>
@@ -214,7 +182,7 @@ bin_of <- as.integer(str_match(names(coef(fit_es))[idx], "bin::(-?\\d+):tr23")[,
 ord <- order(bin_of); idx <- idx[ord]; bin_of <- bin_of[ord]
 beta <- coef(fit_es)[idx]; sigma <- vcov(fit_es)[idx, idx]
 pre <- bin_of < 0; post <- bin_of >= 0
-n_pre <- sum(pre); n_post <- sum(post)
+n_pre <- sum(pre)
 tibble(bin = bin_of, b = beta, se = sqrt(diag(sigma))) |>
   bind_rows(tibble(bin = -8L, b = 0, se = 0)) |>
   arrange(bin) |>
@@ -230,21 +198,7 @@ add("H1", estimands[["weighted"]], "Event study: average of weeks 0-12", avg_pos
 add("H1", estimands[["weighted"]], sprintf("Event study: joint test that the %d two-week bins before July 1 are zero", n_pre),
     NA, NA, NA, pre_wald$p, sprintf("Wald F = %.2f, SEs clustered by county", pre_wald$stat))
 
-# Power of the pre-test (Roth 2022): the linear pre-trend, in log points per two weeks, that the
-# joint test would detect with 50% and 80% probability (chi-square approximation), and the bias
-# such a trend would put into the average of weeks 0-12 if it continued.
-steps_pre <- (bin_of[pre] + 8) / 2; steps_post <- (bin_of[post] + 8) / 2
-power_at <- \(g) { d <- g * steps_pre; ncp <- drop(t(d) %*% solve(sigma[pre, pre]) %*% d)
-  1 - pchisq(qchisq(0.95, n_pre), n_pre, ncp = ncp) }
-slope_for <- \(target) uniroot(\(g) power_at(g) - target, c(0, 1))$root
-pretest <- tibble(power = c(0.5, 0.8), slope = map_dbl(power, slope_for)) |>
-  mutate(slope_pct_per_two_weeks = pct(slope), bias_in_average_pct = pct(slope * sum(l_avg * steps_post)),
-         wald_F = pre_wald$stat, wald_p = pre_wald$p)
-write_csv(pretest, file.path(paths$tab, "event_study_pretest.csv"))
-print(pretest)
-
-
-# 7. Randomization inference with station means ---------------------------------------------------------
+# 6. Randomization inference with station means ---------------------------------------------------------
 # For each station: the change in mean log entries from May-June to July-September in 2023, minus
 # the average of the same change in 2017-2019. Long weekends are left out because they fall on
 # different dates each year. Then every way to pick 11 of the 19 counties as the July counties.
@@ -276,7 +230,7 @@ r <- ri(cty$S1, cty$N1)
 add("H1", estimands[["typical"]], "Station means, every county assignment", r[["real"]], r[["lo"]], r[["hi"]],
     r[["p"]], ri_inf, NA, nrow(station_dd))
 
-# 8. Save every estimate --------------------------------------------------------------------------------
+# 7. Save every estimate --------------------------------------------------------------------------------
 results <- bind_rows(res) |>
   mutate(estimate = round(estimate, 4), across(c(pct, lo_pct, hi_pct), \(v) round(v, 1)), p = signif(p, 3))
 print(results |> select(estimand, spec, pct, lo_pct, hi_pct, p), n = Inf, width = Inf)

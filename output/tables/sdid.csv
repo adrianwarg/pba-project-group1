@@ -1,5 +1,4 @@
 estimator,estimate,se,pct,lo_pct,hi_pct,p,inference,counties_treated,counties_control,weeks_pre,weeks_post
 Synthetic DiD,0.006137473903354316,0.023450989411036047,0.6156346787166367,-3.904381611363228,5.348257408144863,0.793541234047096,"jackknife over counties, weights fixed (Arkhangelsky et al. 2021, Algorithm 3)",11,8,9,10
-Synthetic control,-0.00904493707052298,0.13278399494578677,-0.9004154677899501,-23.608715012334535,28.55822043106557,0.9456919600753249,"jackknife over counties, weights fixed (Arkhangelsky et al. 2021, Algorithm 3)",11,8,9,10
 Difference-in-differences,9.324200711959378e-4,0.022125946851414297,0.09328549099307804,-4.154669627428776,4.529513972530075,0.9663859159877516,"jackknife over counties, weights fixed (Arkhangelsky et al. 2021, Algorithm 3)",11,8,9,10
 DiD with linear pre-period trends,-0.036106452996322494,0.045200774622508884,-3.546238990091777,-11.723828325458296,5.388893021507335,0.4244054381933579,"jackknife over counties, weights fixed (Arkhangelsky et al. 2021, Algorithm 3)",11,8,9,10

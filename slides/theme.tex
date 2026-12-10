@@ -1,0 +1,123 @@
+% Style of the slides: Lato, the blue and greys of the figures, a section bar at the top, the page
+% number at the bottom right, and the message of each slide in a line at its foot.
+\usepackage[default,defaultsans,proportional]{lato}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{booktabs}
+\graphicspath{{../output/figures/slides/}}
+% Pandoc's template loads parskip; the building blocks below set their own spacing
+\AtBeginDocument{\setlength{\parskip}{2pt}}
+
+% Colours: the figures' blue (a darker step for text), orange for the later counties, the figures' greys
+\definecolor{ink}{HTML}{191919}
+\definecolor{accent}{HTML}{1757AC}
+\definecolor{accentlight}{HTML}{84B9F3}
+\definecolor{muted}{HTML}{666666}
+\definecolor{rulecol}{HTML}{E7E7E7}
+\definecolor{tint}{HTML}{EEF4FC}
+\definecolor{later}{HTML}{F47230}
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=6mm,text margin right=6mm}
+\setbeamertemplate{itemize item}{\color{accent}\rule[0.3ex]{0.8ex}{0.8ex}}
+
+% Section bar: \navsection{n} in the first slide of section n; 0 hides the bar (title slide). The
+% picture always keeps its size, because beamer sets the space for the bar from the first slide.
+\newcounter{navsec}
+\newcommand{\navsection}[1]{\setcounter{navsec}{#1}}
+\setbeamertemplate{headline}{%
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \useasboundingbox (0,0) rectangle (160,8);
+    \ifnum\value{navsec}>0\relax
+    \foreach \i/\name in {1/Introduction,2/Earlier studies,3/Data,4/Method,5/Results,6/Conclusion}{%
+      \pgfmathsetmacro{\xa}{6+(\i-1)*24.8}
+      \ifnum\i=\value{navsec}\relax
+        \node[anchor=base west,inner sep=0,font=\scriptsize\bfseries,text=accent] at (\xa,3.4) {\name};
+        \draw[accent,line width=1.2pt] (\xa,1.6) -- ++(23.3,0);
+      \else
+        \ifnum\i<\value{navsec}\relax
+          \node[anchor=base west,inner sep=0,font=\scriptsize,text=ink] at (\xa,3.4) {\name};
+          \draw[accentlight,line width=0.6pt] (\xa,1.6) -- ++(23.3,0);
+        \else
+          \node[anchor=base west,inner sep=0,font=\scriptsize,text=muted] at (\xa,3.4) {\name};
+          \draw[rulecol,line width=0.5pt] (\xa,1.6) -- ++(23.3,0);
+        \fi
+      \fi
+    }
+    \fi
+  \end{tikzpicture}}
+
+\setbeamertemplate{frametitle}{%
+  \vskip2mm
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=6mm,rightskip=6mm plus 1fil]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}
+  \vskip0.6mm}
+
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \useasboundingbox (0,0) rectangle (160,6);
+    \ifnum\value{navsec}>0\relax
+    \node[anchor=base east,inner sep=0,font=\scriptsize,text=muted] at (154,2.4) {\insertframenumber};
+    \fi
+  \end{tikzpicture}}
+
+\setbeamertemplate{title page}{%
+  \vspace*{8mm}
+  \begin{minipage}{140mm}
+    {\color{accent}\large\bfseries TPASS and Taiwan Railway\par}
+    \vspace{4mm}
+    {\LARGE\bfseries\inserttitle\par}
+    \vspace{2mm}
+    {\large\color{muted}\insertsubtitle\par}
+    \vspace{5mm}
+    {\color{accent}\rule{22mm}{1.2pt}\par}
+    \vspace{5mm}
+    {\large\insertauthor\par}
+    \vspace{1.5mm}
+    {\color{muted}\insertinstitute\par}
+    \vspace{1mm}
+    {\color{muted}\insertdate\par}
+  \end{minipage}}
+
+% Building blocks
+% numbered item: number, bold title, grey description
+\newcommand{\numitem}[3]{%
+  \par\noindent
+  \begin{minipage}[t]{9mm}\leavevmode{\color{accent}\Large\bfseries #1}\end{minipage}%
+  \begin{minipage}[t]{\dimexpr\linewidth-9mm\relax}\raggedright
+    {\large\bfseries #2\par}\vspace{0.7mm}
+    {\color{muted}#3\par}
+  \end{minipage}\par\vspace{2.4mm}}
+% the message of a slide, at its foot
+\newcommand{\takeaway}[1]{\par\vspace{0pt plus 1filll}%
+  \noindent{\color{accent}\rule[-0.35ex]{1.1mm}{2.8ex}}\hspace{2.6mm}%
+  \begin{minipage}[t]{\dimexpr\linewidth-4mm\relax}\leavevmode\color{accent}\raggedright\large\bfseries #1\end{minipage}\par\vspace{1.6mm}}
+% a large number with a caption, for rows of results
+\newcommand{\smallnum}[2]{{\raggedright\Large\bfseries\color{accent}#1\par}%
+  \vspace{0.6mm}{\raggedright\small #2\par}}
+\newcommand{\smallcaveat}[2]{{\raggedright\Large\bfseries\color{muted}#1\par}%
+  \vspace{0.6mm}{\raggedright\small #2\par}}
+% a paragraph in small type, and the same in grey (a paragraph that starts with a brace is not passed
+% to LaTeX as it is, so the slides use these)
+\newcommand{\smallnote}[1]{\par{\small #1\par}}
+\newcommand{\mutednote}[1]{\par{\small\color{muted}#1\par}}
+% small grey reference line
+\newcommand{\refs}[1]{{\par\footnotesize\color{muted}#1\par}}
+% tinted box for a side note
+\newcommand{\aside}[1]{\par\noindent\colorbox{tint}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+  \vspace{1mm}\raggedright #1\par\vspace{1mm}\end{minipage}}\par}
+% statement with an accent bar on the left
+\newcommand{\statement}[1]{\par\noindent{\color{accent}\vrule width 1.6pt}\hspace{4mm}%
+  \begin{minipage}{\dimexpr\linewidth-6mm\relax}\raggedright#1\end{minipage}\par}
+% tags that tie the gaps to the contributions
+\newcommand{\chip}[2]{\tikz[baseline=(c.base)]\node[draw=#1,text=#1,rounded corners=1.5pt,
+  inner xsep=2.2pt,inner ysep=1.4pt,line width=0.6pt,font=\footnotesize\bfseries](c){#2};}
+\newcommand{\tagGap}[1]{\chip{muted}{Gap #1}}
+\newcommand{\tagCon}[1]{\chip{accent}{Contribution #1}}
+\newcommand{\tagH}[1]{\chip{ink}{#1}}

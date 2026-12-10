@@ -1,4 +1,4 @@
-# What an effect of this size means (question 2 in analysis_plan.md, spec v3 section 4).
+# What an effect of this size means: added trips, pass trips made anyway and CO2.
 # Calculations only, no tests. Every input is a column of output/tables/significance.csv with its source.
 #
 # Sources:
@@ -9,7 +9,7 @@
 #     Paulley et al. (2006), with the page of each.
 #   TRA passenger-km by train class (data.gov.tw #45069) and passengers by train class (#30529), for the
 #     average trip length in 2019 (#45069 ends in 2021, so 2023 is not available).
-# Output: output/tables/significance.csv, output/figures/fig7_significance.png
+# Output: output/tables/significance.csv (R/12_figures.R draws figure 6 from it)
 
 source("R/00_setup.R")
 src <- read_csv(file.path(paths$data, "source_figures.csv"), show_col_types = FALSE)
@@ -57,8 +57,6 @@ for (k in names(effect)) {
 }
 
 # 3. Pass trips per added trip, and the average trip length (used for CO2 in item 6) ---------------------
-# The money per added trip at a full single fare was dropped in spec v4: IOT 2026 gives the fare gap by
-# pass scheme for all modes together (Table 6.69), never TRA's part of it.
 trip_dir <- file.path(paths$raw, "tra")
 pkm <- download_logged("https://ods.railway.gov.tw/tra-ods-web/ods/download/dataResource/f7b0c7e4e7034dbf8f311edbc20b6401",
                        file.path(trip_dir, "tra_passenger_km.csv"), "data.gov.tw #45069: TRA passenger-km by train class") |>
@@ -125,36 +123,3 @@ put("6. CO2", "IOT's scooter CO2 cut in scooter-km", fig("iot_co2_scooter_t_mont
 significance <- bind_rows(out)
 write_csv(significance, file.path(paths$tab, "significance.csv"))
 print(significance |> mutate(value = signif(value, 4)) |> select(item, measure, value, unit), n = Inf, width = Inf)
-
-# 7. Figure: the official comparison, the elasticity benchmark and our estimate, on one axis -----------------
-val <- \(m) significance$value[significance$measure == m]
-lab <- c(official_mar = "Official comparison:\nMarch 2024 vs. March 2023",
-         official_jun = "Official comparison:\nJune 2024 vs. June 2023",
-         elasticity = "What fare elasticities predict",
-         ours = "Our estimate: effect of TPASS,\nJuly-September 2023")
-fig7_d <- tibble(
-  row = factor(names(lab), levels = rev(names(lab)), labels = rev(lab)),
-  mid = c(growth("03"), growth("06"), NA, pct(pois_row$estimate)),
-  lo = c(NA, NA, min(grid$total), pois_row$lo_pct),
-  hi = c(NA, NA, max(grid$total), effect[["upper_limit"]]),
-  ours = names(lab) == "ours")
-fig7 <- ggplot(fig7_d, aes(y = row)) +
-  geom_vline(xintercept = 0, color = "grey40") +
-  geom_errorbar(aes(xmin = lo, xmax = hi, color = ours), orientation = "y", width = 0.2, linewidth = 0.8, na.rm = TRUE) +
-  geom_point(aes(x = mid, color = ours), size = 3, na.rm = TRUE) +
-  geom_text(aes(x = coalesce(mid, (lo + hi) / 2),
-                label = if_else(is.na(mid), sprintf("%.0f%% to %.0f%%", lo, hi), sprintf("%+.1f%%", mid))),
-            nudge_y = 0.3, size = 3.6, color = "grey20") +
-  scale_color_manual(values = c(`TRUE` = "indianred", `FALSE` = "steelblue"), guide = "none") +
-  scale_x_continuous(labels = \(x) paste0(x, "%"), expand = expansion(mult = c(0.03, 0.06))) +
-  labs(x = "Change in TRA trips", y = NULL,
-       caption = paste0("Official comparison: all TRA entries in our data; IOT 2026 (Table 6.21) reports +",
-                        sprintf("%.1f", fig("iot_tra_growth_mar2024")), "% and +",
-                        sprintf("%.1f", fig("iot_tra_growth_jun2024")), "%.\n",
-                        "Elasticities: pass prices at 30-50% of the fare and short-run elasticities of -0.29 to -0.50\n",
-                        "(Paulley et al. 2006), times the 25% of TRA trips made with a pass.\n",
-                        "Our estimate: change in total entries in the July counties (Poisson), with its 95% interval.")) +
-  theme_minimal(base_size = 12) +
-  theme(panel.grid.major.y = element_blank(), panel.grid.minor = element_blank(),
-        plot.caption = element_text(hjust = 0, color = "grey30"), plot.caption.position = "plot")
-ggsave(file.path(paths$fig, "fig7_significance.png"), fig7, width = 8, height = 4.4, dpi = 200, bg = "white")

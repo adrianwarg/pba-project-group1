@@ -1,0 +1,333 @@
+---
+title: "Did TPASS raise Taiwan Railway trips?"
+subtitle: "Evidence from the 2023 county rollout"
+author: "Aramis Palacios, Adrian Warg, Tell Becker"
+institute: "Group 1, Programming for Business Analytics, NTHU"
+date: 2026-12-24
+date-format: "MMMM D, YYYY"
+format:
+  beamer:
+    aspectratio: 169
+    fontsize: 11pt
+    classoption: t
+    pdf-engine: xelatex
+    include-in-header: theme.tex
+execute:
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r}
+#| label: setup
+source("R/report_numbers.R")
+pct_sign <- "\\%"                                  # percent signs inside LaTeX
+pts <- \(x) str_remove(pct(x), fixed(pct_sign))     # percentage points
+off_lo <- num(s("TRA trips, June 2024"), 0); off_hi <- num(s("TRA trips, March 2024"), 0)
+```
+
+## One monthly pass for local trains, buses and metro
+
+\navsection{1}
+
+\numitem{1}{July 1, 2023: TPASS begins}{Unlimited local trains, buses and metro in a region at one flat monthly price.}
+
+\numitem{2}{A daily commuter from Zhongli to Taipei}{NT\$`r big(zhongli$pass_price)` a month for the pass, against about NT\$`r big(44 * zhongli$fare_2023, -2)` in single tickets on Taiwan Railway (TRA).}
+
+\numitem{3}{NT\$7.13 billion a year in discounts}{The official evaluation by the Institute of Transportation (IOT) values the benefits at 2.24 times that.}
+
+\takeaway{IOT reports TRA trips `r off_lo`--`r off_hi`\% higher a year later. How much of that is the pass?}
+
+## The official comparison uses a recovery year
+
+\includegraphics[width=\linewidth]{entries}
+
+In May--June 2023, TRA entries were still `r num(below_2023, 0)`\% below the same months of 2015--2019.
+
+\takeaway{A year-on-year comparison mixes the pass with the recovery from COVID.}
+
+## Question and hypotheses
+
+\statement{\large Did TPASS coverage of TRA trains raise TRA entries in the 11 counties where it began on July 1, 2023, the July counties?}
+
+\vspace{3mm}
+
+\numitem{H1}{TPASS raised TRA entries}{As studies of fares predict (Paulley et al. 2006).}
+
+\numitem{H2}{The rise was larger on days off}{Regular commuters already held TRA's own monthly tickets and gained less.}
+
+\numitem{H3}{Gasoline sales fell}{As the official carbon figures imply.}
+
+\takeaway{New riders, or a discount on trips people already made?}
+
+## What this study adds
+
+\numitem{1}{A comparison group for TPASS on TRA \hfill\tagGap{1}\,\tagCon{1}}{The official figures compare years. Studies with comparison groups in Taiwan cover only the metro and buses.}
+
+\numitem{2}{The share of pass trips that would happen anyway \hfill\tagGap{2}\,\tagCon{2}}{Never measured. It shows how much of the public money paid for new trips.}
+
+\numitem{3}{Tests of two claims behind the official benefits \hfill\tagGap{3}\,\tagCon{3}}{More leisure travel (H2) and less driving (H3) are assumed, not tested.}
+
+\takeaway{The first estimate of TPASS on TRA against a comparison group.}
+
+## Passes elsewhere: from no change to +35\%
+
+\navsection{2}
+
+\begin{small}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{58mm}>{\raggedright\arraybackslash}p{38mm}>{\raggedright\arraybackslash}p{46mm}@{}}
+\toprule
+Pass & Place, start & Effect on ridership \\
+\midrule
+9-Euro-Ticket, €9 a month (3 months) & Germany, June 2022 & Train trips +35\% \\
+Deutschlandticket, €49 a month & Germany, May 2023 & Small or none \\
+KlimaTicket, €1,095 a year & Austria, October 2021 & No short-run growth \\
+Free commuter rail passes & Spain, September 2022 & About 1.4\% above 2019 \\
+1280 pass, NT\$1,280 a month & Taipei, April 2018 & Metro trips +4.3\% \\
+TPASS on buses, NT\$1,200 a month & New Taipei, July 2023 & Bus boardings +2.2\% \\
+\bottomrule
+\end{tabular}
+\end{small}
+
+\vspace{1.5mm}
+
+Fare studies: 10\% lower fares bring 3--5\% more metro and suburban rail trips.
+
+\refs{Liebensteiner et al. 2026; Gaus and Link 2025; Wallimann 2024; Albalate et al. 2024; Liou et al. 2025; Wu 2025; Paulley et al. 2006}
+
+\takeaway{Except for the nearly free 9-Euro-Ticket, passes moved ridership a few percent at most.}
+
+## A staggered rollout gives a comparison group
+
+\navsection{3}
+
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.53\textwidth}
+\includegraphics[width=\linewidth]{station_map}
+\end{column}
+\begin{column}{0.44\textwidth}\raggedright
+\numitem{1}{July counties}{11 counties from July 1, 2023, with the large cities. NT\$699--1,200 a month.}
+\numitem{2}{Later counties}{8 counties from October 2023 or January 2024.}
+\numitem{3}{Why later}{Each region started when its plan was approved.}
+\end{column}
+\end{columns}
+
+\takeaway{The start dates followed the review of each plan, not TRA ridership.}
+
+## Data: daily gate entries at `r nrow(st)` stations
+
+\numitem{1}{Outcome: entries per station and day}{TRA open data. The official evaluation counts TRA trips from the same data.}
+
+\numitem{2}{`r nrow(st)` stations, `r big(w$n_obs)` station-days}{`r sum(st$july)` in the July counties and `r sum(!st$july)` in the later counties. May 1 to September 30 of 2017, 2018, 2019 and 2023, without the COVID years.}
+
+\numitem{3}{Controls and follow-up outcomes}{Daily rain and wind gusts (ERA5) and holidays. Gasoline and diesel sales, road crashes, township income.}
+
+\takeaway{All data are public totals for stations, townships or counties.}
+
+## The comparison: a triple difference
+
+\navsection{4}
+
+\numitem{1}{July--September minus May--June}{The change at each station after the pass starts.}
+
+\numitem{2}{July counties minus later counties}{Removes what hit both groups, such as the school break and the COVID recovery.}
+
+\numitem{3}{2023 minus 2017--2019}{Removes the July counties' usual dip in July and August.}
+
+\begin{center}
+$\ln(Y_{st}+1) = \beta\, J_s S_t + \delta\, J_s S_t T_t + \mathbf{W}_{st}'\gamma + \alpha_{s,y(t)} + \lambda_t + \varepsilon_{st}$
+\end{center}
+
+\mutednote{$J_s$ July county, $S_t$ July--September, $T_t$ 2023, $\mathbf{W}_{st}$ rain and wind, $\alpha$ station-year and $\lambda$ day effects. $\delta$ is the effect of TPASS.}
+
+\takeaway{Valid if the groups' usual summer pattern repeated in 2023.}
+
+## What the design controls for, and what it cannot
+
+\includegraphics[width=\linewidth]{causal_diagram}
+
+\smallnote{Station-year effects close the county path, day effects the calendar path, and earlier summers the usual pattern.}
+
+\takeaway{One path stays open: changes in 2023 that hit only some counties.}
+
+## Three estimates, and inference with 19 counties
+
+\numitem{1}{Stations weighted by size: the main estimate}{The log model averages the stations' percent changes, with busy stations counting more.}
+
+\numitem{2}{Poisson: the change in total entries}{The number needed to count added trips and carbon.}
+
+\numitem{3}{Wild cluster bootstrap by county}{Stations in a county share shocks, so the sample for inference is 19 counties. Also a permutation test over all 75,582 ways to pick 11 of the 19 counties.}
+
+\takeaway{The smallest effect the design detects four times out of five is `r num(mde_w)`\%.}
+
+## Raw data: no jump after July 1
+
+\navsection{5}
+
+\includegraphics[width=\linewidth]{weekly_gap}
+
+\smallnote{Weeks 3--7: `r pct(gap_mid(TRUE))` in 2023 against `r pct(gap_mid(FALSE))` in 2017--2019. Last three weeks: `r pct(gap_sep(TRUE))` against `r pct(gap_sep(FALSE))`.}
+
+\takeaway{An effect of `r off_lo`--`r off_hi`\% would show as a jump in July. There is none.}
+
+## Main estimate: small, and not different from zero
+
+\vspace{2mm}
+
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.31\textwidth}
+\smallnum{`r pct(w$pct)`}{Main: weighted by size\\CI `r ci(w)`\\p = `r pv(w$p)`}
+\end{column}
+\begin{column}{0.33\textwidth}
+\smallnum{`r pct(tot$pct)`}{Total entries (Poisson)\\CI `r ci(tot)`\\p = `r pv(tot$p)`}
+\end{column}
+\begin{column}{0.31\textwidth}
+\smallcaveat{`r pct(typ$pct)`}{Typical station\\CI `r ci(typ)`\\p = `r pv(typ$p)`}
+\end{column}
+\end{columns}
+
+\vspace{3mm}
+
+\numitem{1}{H1 is not supported}{The Poisson p-value was `r pv(tot_old$p)` with other weather data, so we do not count it as a clear effect.}
+
+\numitem{2}{The official `r off_lo`--`r off_hi`\% lies far outside the interval}{It is about four times the smallest detectable effect, `r num(mde_w)`\%.}
+
+\takeaway{TPASS raised TRA entries by at most about `r num(w$hi_pct, 1)`\% in its first three months.}
+
+## Before July 1: small, but not flat
+
+\includegraphics[width=\linewidth]{event_study}
+
+\smallnote{Before July 1: `r pct(pre_bins[1])`, `r pct(pre_bins[2])` and `r pct(pre_bins[3])`. Test that all are zero: p = `r pv(es_p)`, against `r pv(min(pre_plc$p))` to `r pv(max(pre_plc$p))` in the summers without TPASS.}
+
+\takeaway{If the July counties were already pulling ahead, the `r num(w$hi_pct, 1)`\% limit still holds.}
+
+## The checks stay close to the main estimate
+
+\includegraphics[width=\linewidth]{checks}
+
+\mutednote{Leaving out one county at a time: `r pct(min(loo$pct_without))` to `r pct(max(loo$pct_without))`. Permutation test: p = `r pv(perm$p)`.}
+
+\takeaway{All `r nrow(checks18)` checks lie between `r pct(min(checks18$pct))` and `r pct(max(checks18$pct))`, far from the official `r off_lo`--`r off_hi`\%.}
+
+## What an effect of at most `r num(tot$hi_pct, 1)`\% means
+
+\includegraphics[width=\linewidth]{size}
+
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.31\textwidth}
+\smallnum{at least `r share(anyway_up)`}{of pass trips would have been made anyway}
+\end{column}
+\begin{column}{0.33\textwidth}
+\smallnum{at most `r big(co2, -2)` t}{CO\textsubscript{2} a month, `r share(100 * co2 / iot_co2[1])` of the smallest official figure}
+\end{column}
+\begin{column}{0.31\textwidth}
+\smallnum{`r num(pass_share)`\%}{of TRA trips used a pass in September 2023}
+\end{column}
+\end{columns}
+
+\takeaway{Most of the discount lowered fares on trips already being made.}
+
+## Days off, gasoline, and who saves
+
+\numitem{1}{H2: days off `r pct(day_split[2])`, workdays `r pct(day_split[1])`}{The difference, `r pts(days_off$lo_pct)` to `r pts(days_off$hi_pct)` points (p = `r pv(days_off$p)`), cannot be told apart from zero. Not supported.}
+
+\numitem{2}{H3: gasoline sales `r pct(gas$pct)` (95\% CI `r ci(gas)`)}{Sales did not fall. A fall of 1.4\% is ruled out, but the test catches a 1\% fall only `r gas_power`\% of the time. Not supported.}
+
+\numitem{3}{Richest third of townships: `r share(third("Highest third")$share_entries)` of entries}{Poorest third: `r share(third("Lowest third")$share_entries)`. A daily commuter from the outer, poorer stations saves NT\$`r big(third("Lowest third")$mean_saving_ntd)` a month, against NT\$`r big(third("Highest third")$mean_saving_ntd)` in the richest third.}
+
+\takeaway{Neither more leisure travel nor less driving shows up in the data.}
+
+## Why the effect is small, and what limits the study
+
+\navsection{6}
+
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}\raggedright
+{\large\bfseries\color{accent} Why small\par}\vspace{2mm}
+\numitem{1}{Commuters already paid less}{TRA sold its own monthly tickets before TPASS.}
+\numitem{2}{A flat price suits heavy riders}{As with Switzerland's annual flat rate (Weibel et al. 2024).}
+\numitem{3}{Three months is short}{Cars, scooters and homes change slowly.}
+\end{column}
+\begin{column}{0.48\textwidth}\raggedright
+{\large\bfseries\color{accent} Limits\par}\vspace{2mm}
+\numitem{1}{Only the first three months}{The later counties got the pass in October.}
+\numitem{2}{19 counties, and a possible drift}{Wide intervals, and the pre-test rejects in 2023.}
+\numitem{3}{No card-level data}{Pass holders cannot be followed.}
+\end{column}
+\end{columns}
+
+## Takeaways for policy
+
+\numitem{1}{TPASS raised TRA entries by at most about `r num(w$hi_pct, 1)`\%}{In its first three months, not the `r off_lo`--`r off_hi`\% of the official comparison.}
+
+\numitem{2}{At least `r share(anyway_up)` of pass trips would have been made anyway}{The discount went mostly to people already riding, more of them in richer areas.}
+
+\numitem{3}{Build the comparison group into the next evaluation}{The staggered rollout allowed it. Card-level data would show which pass trips are new.}
+
+\refs{Code and data: github.com/AramisPalacios/pba-project-group1-test}
+
+\takeaway{Lower fares for existing riders, few new riders.}
+
+## Backup: spring 2023, before the pass
+
+\navsection{7}
+
+\numitem{1}{The July counties already gained `r pct(fake$pct)` in spring}{From March--April to May--June 2023, against earlier springs (p = `r pv(fake$p)`). If it continued, it could explain the whole `r pct(w$pct)`.}
+
+\numitem{2}{County-level estimates are smaller}{Weekly county totals, every county counted equally: plain comparison `r pct(sd_row("Difference-in-differences")$pct)`, synthetic DiD `r pct(sd_row("Synthetic DiD")$pct)` (95\% CI `r ci(sd_row("Synthetic DiD"))`), with each county's spring trend `r pct(sd_row("DiD with linear pre-period trends")$pct)`.}
+
+\numitem{3}{Typical station `r pct(typ$pct)`}{Any effect sits at the large stations, which the main estimate weights most.}
+
+\refs{Synthetic DiD: Arkhangelsky et al. 2021}
+
+## Backup: why a Poisson estimate
+
+\numitem{1}{The log model averages percent changes}{Each station's change counts by its weight, so the estimate is an average of percent changes.}
+
+\numitem{2}{Poisson works with the entries themselves}{Its estimate is the percent change in the total number of entries at July-county stations: the number needed to count added trips and carbon.}
+
+\numitem{3}{Inference by leaving out one county at a time}{The bootstrap is built for linear models, so the Poisson interval comes from the spread of 19 estimates (a jackknife), with a t distribution on 18 degrees of freedom.}
+
+\refs{Santos Silva and Tenreyro 2006}
+
+## Backup: the share of pass trips made anyway
+
+\statement{Let $u$ = `r num(tot$hi_pct / 100, 3)`, the largest rise in total entries the data allow, and $s$ = `r num(pass_share / 100, 3)`, the share of TRA trips made with a pass (September 2023).}
+
+\vspace{3mm}
+
+\numitem{1}{Added trips are at most $u/(1+u)$ of all trips}{So at most $u/[(1+u)s]$ of pass trips are new.}
+
+\numitem{2}{Made anyway: at least $1 - u/[(1+u)s]$ = `r share(anyway_up)`}{`r share(anyway_est)` at the Poisson estimate of `r pct(tot$pct)`.}
+
+\numitem{3}{Conservative on both counts}{The July counties' pass share was probably higher than the national one, and some added trips may have used single tickets.}
+
+## Backup: crashes and air quality
+
+\numitem{1}{Crashes overlap a penalty reform}{A nationwide reform of traffic penalties began on June 30, 2023, one day before the pass.}
+
+\numitem{2}{The October rollout is too imprecise}{October 2023 counties against January 2024 counties, with the reform in force in both: `r pct(crash_oct$pct)` (95\% CI `r ci(crash_oct)`).}
+
+\numitem{3}{Air-quality monitors are too noisy}{Without TPASS, changes in NO\textsubscript{2} of `r num(air_mde("NO2")[1], 0)`\% to `r num(air_mde("NO2")[2], 0)`\% could go unnoticed. The largest pollution effect of a fare policy we found was a fall of more than 8\% (Gohl and Schrauth 2024).}
+
+## Backup: threats and checks
+
+\begin{small}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{68mm}>{\raggedright\arraybackslash}p{24mm}>{\raggedright\arraybackslash}p{52mm}@{}}
+\toprule
+Threat & Would push the estimate & Check \\
+\midrule
+Taipei's older 1280 pass valid until August 27 & Down & July 1--August 27 only: `r pct(win1$pct)` \\
+Kaohsiung's city pass from April 27 & Up & Without Kaohsiung: `r pct(no_kh$pct)` \\
+Yilan's bus-only passes from August 28 & Up & Without Yilan: `r pct(no_yl$pct)` \\
+More east-coast trains, and travel abroad returns & Either way & Without the east coast: `r pct(no_east$pct)` \\
+Riders crossing between the groups & Up & Without stations within 20 km: `r pct(b20$pct)` \\
+July counties gaining before July 1 & Up & Fake start in spring: `r pct(fake$pct)` \\
+\bottomrule
+\end{tabular}
+\end{small}
+
+\vspace{2mm}
+
+\mutednote{Each check with stations weighted by size, against the main estimate of `r pct(w$pct)`.}

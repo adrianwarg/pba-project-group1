@@ -1,7 +1,7 @@
 part,estimand,spec,estimate,pct,lo_pct,hi_pct,p,inference,n_obs,stations
-H1,Weighted by station size,"Main, spec v2 weather (Milestone 4)",0.0142,1.4,-1.2,4.8,0.261,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
-H1,Typical station,"Main, spec v2 weather (Milestone 4)",-0.0017,-0.2,-4.4,6.2,0.939,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
-H1,Total entries,"Main, spec v2 weather (Milestone 4) (Poisson)",0.0208,2.1,-0.3,4.5,0.0796,"Poisson; jackknife by county (CV3), t with 18 df",111990,183
+H1,Weighted by station size,"Main, earlier weather data (Milestone 4)",0.0142,1.4,-1.2,4.8,0.261,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
+H1,Typical station,"Main, earlier weather data (Milestone 4)",-0.0017,-0.2,-4.4,6.2,0.939,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
+H1,Total entries,"Main, earlier weather data (Milestone 4) (Poisson)",0.0208,2.1,-0.3,4.5,0.0796,"Poisson; jackknife by county (CV3), t with 18 df",111990,183
 H1,Weighted by station size,"Main: 2023 minus 2017-2019, rain and wind controls",0.0153,1.5,-0.8,4.4,0.183,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
 H1,Typical station,"Main: 2023 minus 2017-2019, rain and wind controls",-0.0011,-0.1,-4.2,5.7,0.959,"wild cluster bootstrap by county (19 counties, 9,999 draws)",111990,183
 H1,Total entries,"Main: 2023 minus 2017-2019, rain and wind controls (Poisson)",0.0216,2.2,0,4.4,0.0484,"Poisson; jackknife by county (CV3), t with 18 df",111990,183

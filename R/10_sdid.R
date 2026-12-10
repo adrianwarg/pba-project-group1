@@ -1,18 +1,18 @@
-# Check 18 (analysis_plan.md, spec v4 section 2): synthetic difference-in-differences on the spring
-# 2023 path. Is the July counties' summer gain larger than their spring 2023 path predicts?
+# Check 18: synthetic difference-in-differences on the spring 2023 path. Is the July counties' summer
+# gain larger than their spring 2023 path predicts?
 #
 # Panel: the 19 counties by week, from the Monday nearest March 6 for 30 weeks (to October 1, 2023).
 # Outcome: log of the week's total entries at the county's sample stations in 2023, minus the mean of
 # the same week in 2017, 2018 and 2019. Pre-period: March 6 to June 18, 2023; post-period: July 3 to
 # October 1. Left out: the weeks of June 19-25 (2023 Dragon Boat holiday) and June 26-July 2 (July 1-2
-# are TPASS days), and every week with a long weekend in any of the four years (spec v4, revised after
-# the review). Treated: the 11 July counties; donors: the 8 later counties.
+# are TPASS days), and every week with a long weekend in any of the four years. Treated: the 11 July
+# counties; donors: the 8 later counties.
 # Estimators (Arkhangelsky, Athey, Hirshberg, Imbens and Wager 2021): synthetic DiD with their
-# regularized unit weights and time weights, synthetic control, plain DiD, and DiD with each county's
-# linear pre-period trend carried forward; each with the jackknife over counties (their Algorithm 3,
-# weights held fixed). The weights are solved with two solvers, which must agree.
+# regularized unit weights and time weights, plain DiD, and DiD with each county's linear pre-period
+# trend carried forward; each with the jackknife over counties (their Algorithm 3, weights held fixed).
+# The weights are solved with two solvers, which must agree.
 # Needs: data/station_day.csv.gz and data/stations.csv (03_build_panel.R), data/controls/calendar.csv (02).
-# Output: output/tables/sdid.csv, output/tables/sdid_weights.csv
+# Output: output/tables/sdid.csv
 
 source("R/00_setup.R")
 suppressPackageStartupMessages(library(CVXR))
@@ -56,34 +56,27 @@ N_co <- sum(!treated); N_tr <- sum(treated)
 
 # 2. Weights and estimators ------------------------------------------------------------------------------
 pre <- 1:T_pre; post <- T_pre + 1:T_post
-solve_simplex <- function(A, b, ridge = 0, intercept = TRUE, solver = "OSQP") {
-  # min ||w0 + A w - b||^2 + ridge ||w||^2 subject to w >= 0, sum(w) = 1 (w0 = 0 without an intercept)
-  w <- Variable(ncol(A))
-  fit <- if (intercept) { w0 <- Variable(1); w0 + A %*% w } else A %*% w
-  sol <- solve(Problem(Minimize(sum_squares(fit - b) + ridge * sum_squares(w)), list(w >= 0, sum(w) == 1)), solver = solver)
-  pmax(as.vector(sol$getValue(w)), 0) |> (\(v) v / sum(v))()
+solve_simplex <- function(A, b, ridge = 0, solver = "OSQP") {
+  # min ||w0 + A w - b||^2 + ridge ||w||^2 subject to w >= 0, sum(w) = 1
+  w <- Variable(ncol(A)); w0 <- Variable(1)
+  solve(Problem(Minimize(sum_squares(w0 + A %*% w - b) + ridge * sum_squares(w)), list(w >= 0, sum(w) == 1)), solver = solver)
+  pmax(as.vector(value(w)), 0) |> (\(v) v / sum(v))()
 }
 simplex_ls <- function(...) {                      # solved twice, with two solvers that must agree
   a <- solve_simplex(..., solver = "OSQP"); b <- solve_simplex(..., solver = "ECOS")
   if (max(abs(a - b)) > 1e-4) stop("The two solvers disagree on the weights: ", signif(max(abs(a - b)), 3))
   a
 }
-sc_weights <- function(A, b) simplex_ls(A, b, intercept = FALSE)
 sigma <- sd(as.vector(apply(Ym[!treated, pre, drop = FALSE], 1, diff)))
 zeta <- (N_tr * T_post)^(1 / 4) * sigma
 y_tr <- colMeans(Ym[treated, , drop = FALSE])
 omega <- simplex_ls(t(Ym[!treated, pre]), y_tr[pre], ridge = zeta^2 * T_pre)
 lambda <- simplex_ls(Ym[!treated, pre], rowMeans(Ym[!treated, post, drop = FALSE]), ridge = (1e-6 * sigma)^2 * N_co)
-omega_sc <- sc_weights(t(Ym[!treated, pre]), y_tr[pre])
 
 # The estimate for given control weights (om) and pre-period weights (la)
 estimate <- function(M, tr, om, la) {
   yt <- colMeans(M[tr, , drop = FALSE]); yc <- M[!tr, , drop = FALSE]
   (mean(yt[post]) - sum(la * yt[pre])) - sum(om * (rowMeans(yc[, post, drop = FALSE]) - yc[, pre, drop = FALSE] %*% la))
-}
-sc_estimate <- function(M, tr, om) {
-  yt <- colMeans(M[tr, , drop = FALSE]); yc <- M[!tr, , drop = FALSE]
-  mean(yt[post]) - sum(om * rowMeans(yc[, post, drop = FALSE]))
 }
 equal_pre <- rep(1 / T_pre, T_pre)
 # DiD with each county's linear pre-period trend carried into the post-period
@@ -94,7 +87,6 @@ trend_estimate <- function(M, tr, om) {
 }
 fits <- list(
   "Synthetic DiD" = list(f = \(M, tr, om) estimate(M, tr, om, lambda), om = omega),
-  "Synthetic control" = list(f = \(M, tr, om) sc_estimate(M, tr, om), om = omega_sc),
   "Difference-in-differences" = list(f = \(M, tr, om) estimate(M, tr, om, equal_pre), om = rep(1 / N_co, N_co)),
   "DiD with linear pre-period trends" = list(f = trend_estimate, om = rep(1 / N_co, N_co)))
 
@@ -120,10 +112,6 @@ res <- imap_dfr(fits, \(fit, name) {
   mutate(inference = "jackknife over counties, weights fixed (Arkhangelsky et al. 2021, Algorithm 3)",
          counties_treated = N_tr, counties_control = N_co, weeks_pre = T_pre, weeks_post = T_post)
 write_csv(res, file.path(paths$tab, "sdid.csv"))
-bind_rows(tibble(kind = "unit (synthetic DiD)", name = rownames(Ym)[!treated], weight = omega),
-          tibble(kind = "unit (synthetic control)", name = rownames(Ym)[!treated], weight = omega_sc),
-          tibble(kind = "pre-period week (synthetic DiD)", name = colnames(Ym)[pre], weight = lambda)) |>
-  write_csv(file.path(paths$tab, "sdid_weights.csv"))
 print(res, width = Inf)
 cat("zeta =", round(zeta, 4), "| largest donor weight:", round(max(omega), 3), "| time weights on the last 4 pre weeks:",
     round(sum(lambda[(T_pre - 3):T_pre]), 3), "\n")

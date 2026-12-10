@@ -6,7 +6,7 @@
 #   data/stations.csv        one row per TRA station: county, TPASS start, coordinates,
 #                            monthly savings with the pass, and whether it is in the sample
 #   data/station_day.csv.gz  sample stations, every day of 2017-2019 and 2022-2024,
-#                            with rain, wind and holiday flags (spec v2 weather, and ERA5 for spec v3)
+#                            with rain, wind and holiday flags (Open-Meteo and ERA5 weather)
 
 source("R/00_setup.R")
 
@@ -46,10 +46,10 @@ stations <- stations |>
   select(-c(km_1000, km_3300, km_4220, km_4400))
 
 # 3. Sample ----------------------------------------------------------------------------------------
-# in_sample (spec v1): counts on at least 95% of days from 2019-04-23 (the first day of today's
+# in_sample: counts on at least 95% of days from 2019-04-23 (the first day of today's
 #   station codes) to 2019-12-31, in 2022 and in 2023, and at least 50 entries a day in 2022.
 #   The size rule uses data from before TPASS only.
-# balanced (spec v2, analysis_plan.md): in_sample, and counts on at least 95% of the days from
+# balanced (the sample): in_sample, and counts on at least 95% of the days from
 #   May 1 to September 30 in each of 2017, 2018, 2019 and 2023.
 daily <- read_csv(file.path(paths$data, "tra_daily.csv.gz"),
                   col_types = cols(date = "D", code = "c", .default = "i")) |>
@@ -82,7 +82,7 @@ station_cell <- read_csv(file.path(paths$data, "controls", "station_weather_cell
 weather <- read_csv(file.path(paths$data, "controls", "weather_daily.csv"),
                     col_types = cols(date = "D", .default = "d")) |>
   mutate(date = as.IDate(date))
-# ERA5 weather for spec v3 (rain, gusts and maximum temperature), keyed by the cell's coordinates
+# ERA5 weather (rain, gusts and maximum temperature), keyed by the cell's coordinates
 station_cell_xy <- read_csv(file.path(paths$data, "controls", "station_weather_cell.csv"),
                             col_types = cols(code = "c", .default = "d")) |>
   transmute(code, cell_lat = round(cell_lat, 1), cell_lon = round(cell_lon, 1))

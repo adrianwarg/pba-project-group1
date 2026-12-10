@@ -11,6 +11,7 @@ data-raw/
 .quarto/
 *.log
 *.tex
+!slides/theme.tex
 
 /.quarto/
 **/*.quarto_ipynb

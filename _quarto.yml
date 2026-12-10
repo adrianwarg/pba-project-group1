@@ -3,3 +3,5 @@ project:
   render:
     - milestones/milestone3.qmd
     - milestones/milestone4.qmd
+    - paper/index.qmd
+    - slides/slides.qmd

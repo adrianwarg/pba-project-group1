@@ -15,9 +15,9 @@ execute:
 ```{r}
 #| label: setup
 library(tidyverse)
-tab <- \(f) read_csv(file.path("output", "tables", f), show_col_types = FALSE)
+tab <- \(f) read_csv(file.path("milestones", "milestone3_tables", f), show_col_types = FALSE)
 # R runs from the project root (_quarto.yml), but figure paths are read from this file's folder
-show_fig <- \(f) knitr::include_graphics(file.path("..", "output", "figures", f), error = FALSE)
+show_fig <- \(f) knitr::include_graphics(file.path("milestone3_figures", f), error = FALSE)
 num <- \(x, d = 1) formatC(x, format = "f", digits = d, big.mark = ",")
 thousands <- \(x, digits = -3) format(round(x, digits), big.mark = ",")
 fell_rose <- \(x) paste0(if_else(x < 0, "fell ", "rose "), num(abs(x)), "%")
@@ -118,7 +118,7 @@ If TPASS brought new riders, the stations where the pass saves the most should h
 
 ## Code
 
-`R/05_figures.R` draws the four figures from the data that `run_all.R` downloads and builds.
+`R/05_figures.R` (version of November 16, 2026) drew the four figures from the data that `run_all.R` downloads and builds. Copies of the figures and of the tables behind the text are in `milestones/milestone3_figures/` and `milestones/milestone3_tables/`.
 
 ## AI use
 

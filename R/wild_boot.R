@@ -1,6 +1,5 @@
-# Wild cluster bootstrap for one coefficient, used by 07_income.R and 08_air_quality.R (spec v3).
-# The same method as wild_boot() in 04_analysis.R, written for any outcome, regressors, fixed
-# effects and clusters.
+# Wild cluster bootstrap for one coefficient, for any outcome, regressors, fixed effects and
+# clusters. Used by 04, 07, 08 and 11.
 #
 # The null is imposed (WCR; MacKinnon, Nielsen and Webb 2023). The fixed effects are partialled out
 # once. Each draw multiplies a whole cluster's residuals by a random Webb weight and re-demeans them.

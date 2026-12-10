@@ -1,18 +1,14 @@
-# Download and build the outcomes of the spec v4 follow-up questions (analysis_plan.md, spec v4):
-# gasoline and diesel sales by county and month, casualty road crashes by county and day, and home
-# sales with their prices.
+# Download and build the outcomes of the follow-up questions: gasoline and diesel sales by county and
+# month, and casualty road crashes by county and day.
 #
 # Sources:
 #   Energy Administration, monthly gasoline and diesel sold at filling stations by county, in
 #     kilolitres (data.gov.tw #8849; one CSV per month from January 2015, in one zip).
 #   National Police Agency, casualty road crashes (A1 and A2), one row per party
 #     (data.gov.tw #158862 for 2018, #158863 for 2019, #167905 for 2023).
-#   Ministry of the Interior, actual-price registration of real-estate sales, quarterly files of all
-#     counties (plvr.land.moi.gov.tw).
 # Output:
 #   data/fuel/county_month_fuel.csv        county, year, month, gasoline_kl, diesel_kl
 #   data/crashes/county_day_crashes.csv.gz  county, date, crashes, scooter crashes
-#   data/housing/sales.csv.gz              dwelling sales, January 2022 to December 2024 (for a figure)
 
 source("R/00_setup.R")
 
@@ -88,55 +84,3 @@ if (!file.exists(crash_file)) {
 cr <- read_csv(crash_file, show_col_types = FALSE)
 cat("Crashes:", format(sum(cr$crashes), big.mark = ","), "in", n_distinct(cr$county_zh), "counties |",
     paste(names(tapply(cr$crashes, year(cr$date), sum)), tapply(cr$crashes, year(cr$date), sum), sep = ": ", collapse = "; "), "\n")
-
-# 3. Home sales (actual-price registration) ------------------------------------------------------------
-# Quarterly files of registrations, all counties; the file letter gives the county. Sales are registered
-# up to a year or more after the contract, so each contract year gets the same window: registrations
-# from its first quarter to the second quarter of the next year (for 2022: 111S1 to 112S2). Since the
-# methodologist review of spec v4, house prices are a descriptive figure for 2022-2024 (all months). Kept: sales of dwellings (a building in the deal; apartment, building with lift, townhouse or
-# studio; a use that is residential or not stated, since older files often record "見其他登記事項"
-# instead of the use, but not commercial, office or industrial; at least one year old, so that first
-# transfers of pre-sale units are left out), without notes that mark a special price (sales
-# between relatives or employees, debt settlements, urgent sales, defects, auctions or public tenders).
-house_dir <- file.path(paths$data, "housing")
-dir.create(house_dir, recursive = TRUE, showWarnings = FALSE)
-letters_zh <- c(a = "臺北市", b = "臺中市", c = "基隆市", d = "臺南市", e = "高雄市", f = "新北市", g = "宜蘭縣",
-                h = "桃園市", i = "嘉義市", j = "新竹縣", k = "苗栗縣", m = "南投縣", n = "彰化縣", o = "新竹市",
-                p = "雲林縣", q = "嘉義縣", t = "屏東縣", u = "花蓮縣", v = "臺東縣", w = "金門縣", x = "澎湖縣", z = "連江縣")
-house_cols <- c("鄉鎮市區", "交易標的", "交易年月日", "建物型態", "主要用途", "建築完成年月", "建物移轉總面積平方公尺",
-                "移轉層次", "總樓層數", "建物現況格局-房", "總價元", "單價元平方公尺", "備註", "編號")
-special <- "親友|特殊關係|員工|債權|債務|急買|急賣|瑕疵|凶宅|法拍|拍賣|政府機關|標售|標讓"
-house_file <- file.path(house_dir, "sales.csv.gz")
-if (!file.exists(house_file)) {
-  seasons <- c(paste0(rep(111:113, each = 4), "S", 1:4), "114S1", "114S2")
-  sales <- map_dfr(seasons, \(s) {
-    zf <- download_logged(paste0("https://plvr.land.moi.gov.tw//DownloadSeason?season=", s, "&type=zip&fileName=lvr_landcsv.zip"),
-                          file.path(paths$raw, "housing", paste0("lvr_", s, ".zip")),
-                          paste("Ministry of the Interior actual-price registration, sales, all counties, season", s))
-    Sys.sleep(2)
-    read_zip_csvs(zf, "^[a-z]_lvr_land_a[.]csv$") |>
-      imap_dfr(\(txt, name) {
-        x <- fread(text = txt, colClasses = "character", encoding = "UTF-8", skip = 0)[-1]   # row 2 is the English header
-        x <- x[, intersect(house_cols, names(x)), with = FALSE]
-        x[, county_zh := letters_zh[[substr(name, 1, 1)]]]
-        x[, season := s]
-        x
-      })
-  })
-  setDT(sales)
-  sales <- unique(sales, by = "編號")
-  sales[, roc := as.integer(substr(交易年月日, 1, nchar(交易年月日) - 4))]
-  sales[, date := as.Date(sprintf("%d-%s-%s", roc + 1911L, substr(交易年月日, nchar(交易年月日) - 3, nchar(交易年月日) - 2),
-                                  substr(交易年月日, nchar(交易年月日) - 1, nchar(交易年月日))), optional = TRUE)]
-  built <- as.integer(substr(sales$建築完成年月, 1, nchar(sales$建築完成年月) - 4)) + 1911L
-  sales[, in_window := season %in% c(paste0(roc, "S", 1:4), paste0(roc + 1L, "S", 1:2))]
-  out <- sales[in_window & grepl("建物", 交易標的) & grepl("^(公寓|華廈|住宅大樓|透天厝|套房)", 建物型態) & (grepl("住", 主要用途) | !grepl("商|辦公|工|廠|農|倉|停車", 主要用途)) &
-                 !grepl(special, 備註) & !is.na(date) & year(date) %in% 2022:2024,
-               .(county_zh, township = str_replace_all(鄉鎮市區, "台", "臺"), date, type = sub("[(（].*", "", 建物型態),
-                 age = year(date) - built[.I], area_m2 = as.numeric(建物移轉總面積平方公尺), floor = 移轉層次, floors = 總樓層數,
-                 rooms = as.integer(`建物現況格局-房`), price = as.numeric(總價元), price_m2 = as.numeric(單價元平方公尺))]
-  out <- out[price_m2 > 0 & area_m2 > 0 & (is.na(age) | age >= 1)]
-  fwrite(out, house_file)
-}
-hs <- read_csv(house_file, show_col_types = FALSE)
-cat("Home sales kept:", format(nrow(hs), big.mark = ","), "|", paste(names(table(year(hs$date))), table(year(hs$date)), sep = ": ", collapse = "; "), "\n")

@@ -1,0 +1,267 @@
+---
+title: "Did TPASS raise Taiwan Railway trips?"
+subtitle: "Evidence from the 2023 county rollout"
+author: "Group 1: Aramis Palacios, Adrian Warg, Tell Becker"
+date: 2026-12-08
+date-format: "MMMM YYYY"
+format:
+  html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+  pdf:
+    number-sections: true
+    geometry: margin=2.2cm
+    pdf-engine: xelatex
+    CJKmainfont: "Microsoft JhengHei"
+    fig-pos: "H"
+    tbl-cap-location: top
+    include-in-header:
+      text: |
+        \usepackage{needspace}
+bibliography: ../references.bib
+csl: ../apa.csl
+execute:
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r}
+#| label: setup
+source("R/report_numbers.R")
+```
+
+## Abstract {.unnumbered}
+
+Taiwan's TPASS monthly pass began to cover Taiwan Railway (TRA) trains in 11 counties on July 1, 2023, and in 8 other counties three to six months later. The official evaluation reports TRA trips 13–15% higher than a year earlier. However, it compares 2024 with 2023, when ridership was still recovering from COVID, so the rise mixes the pass with the recovery. We use the counties that joined later as a comparison group and compare the change in daily entries at `r nrow(st)` stations from May–June to July–September between the two groups, in 2023 and in three summers without TPASS. The estimated effect of TPASS was `r pct(w$pct)` (95% CI `r ci(w)`), which is not statistically different from zero. If the summer pattern of 2017–2019 held in 2023, the effect in the first three months was at most about `r num(w$hi_pct, 1)`%, and at least `r share(anyway_up)` of the TRA trips made with a pass would have been made anyway. Entries did not rise significantly more on days off than on workdays, and gasoline sales did not fall.
+
+## Introduction
+
+In July 2023, Taiwan launched TPASS, a monthly pass for unlimited local trains, buses and metro at a flat regional price, with the goals of lower commuting costs, more public-transport riders and fewer road accidents [@chiou2026tpass, p. 257]. A daily commuter on Taiwan Railway (TRA) trains between Zhongli and Taipei, for example, paid NT\$`r big(zhongli$pass_price)` a month for the pass against about NT\$`r big(44 * zhongli$fare_2023, -2)` in single tickets. The discounts cost about NT\$7.13 billion a year, and the official evaluation by the Institute of Transportation (IOT) values the benefits at 2.24 times that amount (p. 274).
+
+The official evaluation compares TRA trips with the same months a year earlier and reports increases of `r num(s("TRA trips, March 2024"))`% in March 2024 and `r num(s("TRA trips, June 2024"))`% in June 2024 (p. 202). However, this comparison cannot tell the pass apart from anything else that changed between the two years, and 2023 was still a year of recovery from COVID: in May and June 2023, TRA entries were `r num(below_2023, 0)`% below the same months of 2015–2019 (@fig-entries). Studies of passes elsewhere do use comparison groups (Section 2), but those in Taiwan cover the metro and buses, not TRA.
+
+![TRA entries per day, by month, 2015–2026. Entries recovered from COVID through 2023 and passed the 2015–2019 average after TPASS began, so a year-on-year comparison mixes the recovery with the pass. One point is the mean daily entries at all stations in a month. Data: @tra8792.](../output/figures/fig1_entries.png){#fig-entries width=100%}
+
+Within the reviewed literature, no study has estimated the effect of TPASS on TRA trips with a comparison group, and none has measured the share of pass trips that would have been made without the pass. This share shows how much of the public money paid for new trips. A pass used mostly for trips that would happen anyway lowers fares for people who already ride, but it adds few riders and does little to cut car use and emissions, two of the benefits the official evaluation counts. Both aims appear in the UN Sustainable Development Goals: affordable transport (target 11.2) on one side, and fewer road deaths, cleaner urban air and climate policy (targets 3.6, 11.6 and 13.2) on the other.
+
+In this work, we investigate whether TPASS coverage of TRA trains raised TRA entries in the 11 counties where it began on July 1, 2023, which we call the July counties, and what an effect of that size means for public money and emissions. We test three hypotheses. H1: TPASS raised TRA entries in the July counties, as studies of how ridership responds to fares predict [@paulley2006demand]. H2: the rise was larger on days off than on workdays, because regular commuters already held TRA's own monthly tickets and gained less from the pass [@chiou2026tpass, pp. 298–299]. H3: gasoline sales in the July counties fell, as the official carbon figures imply. We also describe how the savings were spread across station areas by income.
+
+To do so, we built a panel of daily entries at `r nrow(st)` TRA stations for the summers of 2017, 2018, 2019 and 2023 and compared the July counties with the 8 counties where trains joined the pass later, which we call the later counties. We then checked whether other changes in the same months could explain the result, and used the largest effect the data allow to work out how many pass trips were new and how much carbon they could have saved.
+
+This work gives the first estimate of the effect of TPASS on TRA with a comparison group. It also uses the largest effect the data allow to show that most TRA trips made with a pass would have been made anyway, and it tests two claims behind the official benefits: more leisure travel and less driving. Section 2 reviews earlier studies, Section 3 describes the rollout and the data, Sections 4 and 5 present the method and the results, Section 6 discusses them, and Section 7 concludes.
+
+## Earlier studies
+
+Lower fares raise ridership by very different amounts. Germany's 9-Euro-Ticket, €9 a month for all local and regional transport for three months in 2022, raised train trips by about 35% [@liebensteiner2026almost]. In contrast, a GPS panel of 3,000 people found the effect of its successor, the €49 Deutschlandticket, "small, if existent at all" [@gaus2025travel], and Austria's KlimaTicket showed no short-run growth in rail passengers [@wallimann2024klimaticket]. In Spain, short-distance rail trips in the first month of free commuter passes were about 1.4% above the same month of 2019 [@albalate2024freewp]. In Taiwan, Taipei's 1280 pass raised metro trips by 4.3% [@liou2025causal], and TPASS raised bus boardings in New Taipei by 2.2% [@wu2025tpass].
+
+Studies of fares point higher. For metro and suburban rail, a fare 10% lower brings about 3% to 5% more trips in the short run, which corresponds to fare elasticities of −0.29 to −0.50 [@paulley2006demand]. However, a flat price is worth most to people who already travel a lot. In Switzerland, travellers who already rode many kilometres were the ones who chose an annual flat rate [@weibel2024choosing]. When most buyers ride anyway, the money flows to existing riders, and a review of 58 studies found that subsidies aimed directly at low-income people reach them better than broad fare cuts [@bruno2026equity].
+
+A few studies have measured effects on car use, crashes or pollution. Car traffic fell 1% to 5% under the 9-Euro-Ticket [@liebensteiner2026almost], a pollution index in German cities fell by more than 8% [@gohl2024ticket], and fare-free buses in Alexandria, Virginia, did not change the number of crashes [@alberini2026farefree].
+
+| Pass | Place, start | Price | Method | Effect on ridership |
+|--------------|----------------|------------|--------------|----------------------|
+| 9-Euro-Ticket | Germany, June 2022 (3 months) | €9 a month | Difference-in-differences | Train trips +35% |
+| Deutschlandticket | Germany, May 2023 | €49 a month | GPS panel | Small or none |
+| KlimaTicket | Austria, October 2021 | €1,095 a year | Synthetic control | No short-run growth |
+| Free commuter rail passes | Spain, September 2022 | Free | National monthly totals | Short-distance trips about 1.4% above 2019 |
+| 1280 pass | Taipei, April 2018 | NT\$1,280 a month | Difference-in-differences | Metro trips +4.3% |
+| TPASS, buses | New Taipei, July 2023 | NT\$1,200 a month | Fixed effects | Bus boardings +2.2% |
+| TPASS, TRA (official) | Taiwan, July 2023 | NT\$199–1,800 a month | Year over year | +15.4% and +12.7% (March and June 2024) |
+| TPASS, TRA (this study) | 11 July counties, July 2023 | NT\$699–1,200 a month | Triple difference | At most +`r num(w$hi_pct, 1)`% in 3 months |
+
+: Effects of passes and fare cuts on ridership. The designs and outcomes differ (train trips, survey panels, national totals, boardings), so the table compares orders of magnitude only. {#tbl-passes}
+
+@tbl-passes sets these results next to ours. TPASS differs from the other passes in that it started region by region, with prices set per region at 30% to 50% of regular fares [@chiou2026tpass, p. 271]. This staggered start gives us a comparison group.
+
+## Setting and data
+
+### The TPASS rollout
+
+TPASS reached each region when the region's plan had been approved, after which the central government pays most of the fare discount [@chiou2026tpass, pp. 19, 266]. For example, the two Hsinchu counties joined through a plan shared with Taoyuan and Miaoli, which was approved in July 2023 and started on October 2, while Yunlin's plan was sent back for revision and started in January 2024.[^start] So the start dates followed the review of each plan, not TRA ridership in summer 2023 (@tbl-rollout). The July counties include the large metropolitan regions, but the comparison needs only their summer pattern relative to the later counties to repeat, not the two groups to be alike.
+
+[^start]: Central News Agency, October 11 and November 9, 2023.
+
+| Group | Counties | TPASS on TRA from | Regional pass with TRA (per month) |
+|----------|------------------------|-------------|--------------------|
+| July counties | Keelung, Taipei, New Taipei, Taoyuan | July 1, 2023 | NT\$1,200 |
+| | Miaoli, Taichung, Changhua, Nantou | July 1, 2023 | NT\$999 (NT\$699 for Taichung residents) |
+| | Tainan, Kaohsiung, Pingtung | July 1, 2023 | NT\$999 |
+| Later counties | Hsinchu City, Hsinchu County, Yilan, Hualien, Taitung | October 2, 2023 | NT\$199–1,800 by area |
+| | Yunlin, Chiayi City, Chiayi County | January 2024 | NT\$199–399 |
+
+: When TPASS began to cover TRA trains, by county. {#tbl-rollout}
+
+Three other pass schemes overlap the study period. Kaohsiung had a city pass without TRA from April 27, 2023 (p. 377), and Taipei's older 1280 pass, which covered the metro and buses, stayed valid until August 27, 2023 (p. 340). Yilan, a later county, also sold bus-only passes from August 28, five weeks before its trains joined. Section 4.3 explains how we check them.
+
+### Dataset
+
+The outcome is the number of entries at each TRA station each day, which TRA publishes as open data [@tra8792]. The official evaluation counts TRA trips from the same data (p. 92). Entries count trips, not people, so a rise could come from new riders or from more trips by people who already ride, and the data cannot separate the two. One row is one station on one day. We kept May 1 to September 30 of 2023 and of 2017, 2018 and 2019, three summers without TPASS, and left out 2020–2022 because of COVID. A station entered the sample if it had at least 50 entries a day in 2022, the last year before TPASS, and counts on at least 95% of the days in each summer. In all, `r nrow(st)` stations met both rules, `r sum(st$july)` in the July counties and `r sum(!st$july)` in the later counties, for `r big(w$n_obs)` station-days. Older files use different station codes, which we matched to the current ones by station name.
+
+Each row also carries the day's rain and strongest wind gust at the station from ERA5, a global record of past weather [@hersbach2020era5], because typhoons close stations and keep people at home, and two flags from the government office calendar: holiday long weekends, and days off (weekends and public holidays). For the follow-up questions, we added the median income per tax return in each station's township in 2022 (Fiscal Information Agency), monthly gasoline and diesel sales by county (Energy Administration, `r gas_n` county-months in the gasoline test) and road crashes with casualties by county and day (National Police Agency). All data are public totals for stations, townships or counties. None of them describes individual people, so the study raises no privacy or consent issues.
+
+## Method
+
+Our method answers one question: how would TRA entries in the July counties have changed in summer 2023 without TPASS? It has four parts: the comparison, estimation and inference, checks against threats, and follow-up analyses.
+
+### The comparison
+
+We compared entries in three steps, which @fig-gap shows before any model. First, for each group of stations we took the change in entries from May–June to July–September 2023. Next, we subtracted the later counties' change from the July counties' change. This difference-in-differences removes anything that hit both groups at once, such as the school summer break and the recovery from COVID [@huntingtonklein2021effect, ch. 18]. Then, we subtracted the same difference in 2017, 2018 and 2019, because every summer the July counties fall behind the later counties in July and August, and a plain difference-in-differences would read that seasonal dip as an effect of the pass. The result is a triple difference [@olden2022triple], estimated with the regression
+
+$$
+\ln(Y_{st} + 1) = \beta \, J_s S_t + \delta \, J_s S_t T_t + \mathbf{W}_{st}' \gamma + \alpha_{s,y(t)} + \lambda_t + \varepsilon_{st},
+$$
+
+where $Y_{st}$ is the number of entries at station $s$ on day $t$, $J_s$ is 1 if the station is in a July county, $S_t$ is 1 from July 1 to September 30, and $T_t$ is 1 in 2023. $\mathbf{W}_{st}$ is a set of indicators for the day's rain at the station (under 10, 10–40, 40–80, 80–200 and 200 mm or more) and its strongest wind gust (under 60, 60–90 and 90 km/h or more), and $\gamma$ holds their coefficients. The station-year effect $\alpha_{s,y(t)}$ is a separate constant for each station in each year $y(t)$, so each station is compared with itself. The day effect $\lambda_t$ is a separate constant for each date, so all stations are compared on the same day, which removes holidays, school breaks and anything else that hit the whole country on that date. Thus $\beta$ is the usual summer gap between the groups, and $\delta$ is what 2023 adds to it, the effect of TPASS. We report $\delta$ as a percent change, $100 \times (e^{\delta} - 1)$. Adding 1 to the entries keeps the rare days with none.
+
+The comparison is valid if, without TPASS, the July counties' summer change relative to the later counties would have been the same in 2023 as in 2017–2019 on average. @fig-dag shows the reasoning. A station's county and the calendar affect both its entries and whether it had the pass. Comparing each station with itself closes the path through the county, comparing stations on the same day closes the path through the calendar, and subtracting earlier summers removes each group's usual summer pattern. Rain and wind affect entries but not the date a county got the pass, so leaving them out would not bias the estimate. We include them only to make it more precise. We do not control for anything the pass itself changes, such as bus and metro use, because that would remove part of the effect. One path stays open: changes in 2023 that hit only some counties, such as the other passes above or an uneven recovery from COVID. The design cannot remove them, so Section 5.3 checks them.
+
+![The causal diagram behind the comparison. County and calendar affect both TPASS coverage and TRA entries. Comparing each station with itself and all stations on the same day closes these paths, and earlier summers remove each group's usual summer pattern. Rain and wind affect only entries. The dashed path, changes in 2023 that hit only some counties, stays open and is checked in Section 5.3. The blue arrow is the effect we estimate.](../output/figures/fig2_causal_diagram.png){#fig-dag width=95%}
+
+### Estimation and inference
+
+We weighted each station by its usual entries (May–June 2017–2019), so that busy stations count for more. Two versions go next to this main estimate. The first is a Poisson regression [@santossilva2006gravity], which we use whenever we add up trips or carbon. The main model works with the log of each station's entries, so it averages the percent changes of the stations. The Poisson regression works with the entries themselves, so its estimate is the percent change in the total number of entries at July-county stations, the number we need to count added trips. The second version counts every station equally and shows the change at a typical station.
+
+Stations in the same county share shocks such as storms, so the `r nrow(st)` stations do not give `r nrow(st)` independent pieces of evidence. In effect, the sample for inference is the 19 counties. We therefore computed intervals and p-values with a wild cluster bootstrap by county [@webb2023reworking]. It builds 9,999 new samples in which the stations of each county move together, and it is designed for samples with few groups. From the same samples we computed the minimum detectable effect, the smallest effect that a test at the 5% level detects four times out of five [@bloom1995mde]. The bootstrap is built for linear regressions, so for the Poisson estimate we left out one county at a time and used the spread of the 19 estimates to measure its uncertainty (a jackknife). Finally, a permutation test asks how unusual our estimate is among all 75,582 ways to choose 11 of the 19 counties as the July counties.
+
+### Checks against threats
+
+We listed the other changes that could bias the comparison, with the direction in which each would push the estimate (@tbl-threats). We also ran three placebos, each treating one of 2017–2019 as if it had the pass, and a fake start that compares May–June with March–April 2023, before the pass. The event study estimates the gap between the groups in each two-week period from May to September. A test that all periods before July 1 are zero checks for a pre-trend, that is, groups that were already moving apart before the pass [@roth2022pretest]. With only 19 counties this test can reject too often [@cameron2008bootstrap], so we also ran it in 2017, 2018 and 2019, treating each in turn as the pass year, to see how it behaves without a pass.
+
+```{=latex}
+\needspace{12\baselineskip}
+```
+
+| Threat | Would push the estimate | Check |
+|--------------------------------|------------|----------------------------|
+| Taipei's older 1280 pass stayed valid until August 27 | Down | July 1–August 27 only |
+| Kaohsiung had a city pass from April 27 | Up | Without Kaohsiung |
+| Yilan sold bus-only passes from August 28 | Up | Without Yilan |
+| More east-coast trains and the return of travel abroad, in later counties only[^east] | Either way | Without the east coast (Yilan, Hualien, Taitung) |
+| Riders crossing between the two groups | Up | Without stations within 20 km of the other group |
+| July counties already gaining before July 1 | Up | Fake start in spring 2023, event study |
+
+: Threats to the comparison and how we checked them. {#tbl-threats}
+
+[^east]: TRA's timetable of April 26, 2023 added about 10% express-train capacity on the east-coast lines ([Mirror Media, April 17, 2023](https://www.mirrormedia.mg/story/20230417edi005)), and summer 2023 was the first summer of easy travel abroad after COVID.
+
+### Follow-up analyses
+
+The follow-ups start from the largest effect the data allow, the upper limit of the Poisson estimate. We turned it into the share of pass trips that would have been made anyway and a cap on the carbon saved (Section 5.4). We tested H2 by letting the effect differ between days off and workdays, and H3 with the same triple difference on monthly gasoline sales by county. We ran the same model on diesel, which is used mostly by trucks and should not respond to the pass, to check for regional swings in fuel demand. We tested an outcome only if, in the summers without TPASS, the same comparison was precise enough to detect an effect of a useful size. Air quality and differences by income failed this test, and crashes overlap a nationwide reform of traffic penalties, so we only describe these three.
+
+## Results
+
+### What the raw data show
+
+To see the comparison before any model, we plotted the weekly gap between the two groups in each summer (@fig-gap). Every summer, the July counties fell behind the later counties in July and August and caught up in September. In 2023 the gap followed the same path, but it was lower from late July to late August, at an average of `r pct(gap_mid(TRUE))` in weeks 3–7 against `r pct(gap_mid(FALSE))` in 2017–2019, and higher in September, at `r pct(gap_sep(TRUE))` in the last three weeks against `r pct(gap_sep(FALSE))`. Thus, the raw data show no jump in July of the size an effect of 13% to 15% would produce. The higher September coincides with the end of Taipei's 1280 pass and the start of Yilan's bus-only passes, which Section 5.3 separates.
+
+![The weekly gap between the July and later counties. The 2023 gap follows the summer dip of 2017–2019, with no jump after July 1, and ends higher in September. One point is the difference in mean log entries per station (stations counted equally) in one week, set to 0 for the 8 weeks before July 1. Holiday long weekends are left out.](../output/figures/fig3_weekly_gap.png){#fig-gap width=100%}
+
+### The main estimate
+
+To estimate the effect, we fitted the triple difference of Section 4 (@tbl-main). With stations weighted by size, the estimated effect of TPASS on entries at July-county stations from July to September 2023 was `r pct(w$pct)`, with a 95% confidence interval from `r pct(w$lo_pct)` to `r pct(w$hi_pct)` and p = `r pv(w$p)`. Thus, H1 is not supported: the data are consistent with no effect. The Poisson estimate of the change in total entries was `r pct(tot$pct)` (`r ci(tot)`). Its p-value, `r pv(tot$p)`, is just below 0.05, and it was `r pv(tot_old$p)` with a different source of weather data, so we do not count it as a clear effect. At a typical station the estimate was `r pct(typ$pct)`. The weighted and Poisson estimates share an upper limit of `r num(w$hi_pct, 1)`%, the main finding of this work: if the July counties' summer pattern relative to the later counties held in 2023, TPASS raised TRA entries there by at most about `r num(w$hi_pct, 1)`% in its first three months.
+
+```{=latex}
+\needspace{14\baselineskip}
+```
+
+```{r}
+#| label: tbl-main
+#| tbl-colwidths: [34,22,22,22]
+#| tbl-cap: "Effect of TPASS coverage of TRA trains on TRA entries in the July counties, July–September 2023. One row of the data is one station on one day, 183 stations in 19 counties. Intervals and p-values come from the wild cluster bootstrap by county, except in the Poisson column (jackknife by county)."
+row <- \(label, a, b, c) tibble(` ` = label, `Weighted by station size (main)` = a,
+                                `Change in total entries (Poisson)` = b, `Typical station` = c)
+mde_of <- \(e) paste0(num(prec$mde_pct[prec$estimand == e]), "%")
+bind_rows(
+  row("Effect of TPASS", pct(w$pct), pct(tot$pct), pct(typ$pct)),
+  row("95% confidence interval", ci(w), ci(tot), ci(typ)),
+  row("p-value (no effect)", pv(w$p), pv(tot$p), pv(typ$p)),
+  row("Minimum detectable effect", mde_of("Weighted by station size"),
+      mde_of("Total entries"), mde_of("Typical station")),
+  row("Station-days", big(w$n_obs), big(tot$n_obs), big(typ$n_obs))
+) |>
+  knitr::kable(align = "lrrr")
+```
+
+Part of the reason the estimate is not significant is that the comparison is noisy. Even without TPASS, the same comparison moves from one summer to the next (`r pct(placebo$pct[1])`, `r pct(placebo$pct[2])` and `r pct(placebo$pct[3])` in 2017–2019), and with only 19 counties these swings do not average out. The smallest effect the design detects four times out of five is `r num(mde_w)`%. Still, the interval tells us how large the effect could be. An effect of 13% to 15% in the first three months, the size of the official comparison, would be about four times that smallest detectable effect, and it lies far outside the interval. Section 6 turns to why the effect itself is small.
+
+### Checks of the main estimate
+
+To see whether the result holds up, we start with the event study (@fig-event). Before July 1, the estimates for the three two-week periods were `r pct(pre_bins[1])`, `r pct(pre_bins[2])` and `r pct(pre_bins[3])`. They are small, but a test that all three are zero gives p = `r pv(es_p)`. In the three summers without TPASS the same test gave p = `r pv(min(pre_plc$p))` to `r pv(max(pre_plc$p))`, so the 2023 result is unusual, and the two groups may already have been drifting apart before the pass. The direction of that drift decides what it means for our upper limit. If the July counties were pulling ahead, as their gain in spring 2023 suggests, part of the `r pct(w$pct)` comes from the drift, the true effect is smaller, and the `r num(w$hi_pct, 1)`% limit still holds. If they were falling behind, the limit is too low. After July 1, the two-week estimates ranged from `r pct(min(post_bins))` to `r pct(max(post_bins))` and did not rise over time. Only weeks 6 and 7 (`r pct(es6$pct)`, 95% CI `r pct(es6$lo)` to `r pct(es6$hi)`) are significantly above zero.
+
+![Event study in two-week periods. Periods before July 1 stay near zero but zigzag, and periods after July 1 stay within a few percent of zero and do not rise over time. Each point is the estimate for a two-week period (the last has three weeks) with its 95% interval, measured against May 6–19. Stations are weighted by size.](../output/figures/fig4_event_study.png){#fig-event width=100%}
+
+@fig-checks sets the checks of @tbl-threats next to the main estimate and to the same comparison without TPASS. Every check lands between `r pct(min(shown$pct))` and `r pct(max(shown$pct))`, close to the main estimate. Keeping only July 1 to August 27, when the 1280 pass was still valid, gives `r pct(win1$pct)`, and August 28 to September 30 without Yilan gives `r pct(win2$pct)`. So the 1280 pass did not hide a larger effect, and the higher September gap in @fig-gap is not a late effect of the pass. Leaving out one county at a time gives `r pct(min(loo$pct_without))` to `r pct(max(loo$pct_without))`, and the permutation test places our estimate among the ordinary ones (p = `r pv(perm$p)`). All `r nrow(checks18)` checks we ran, including those not shown, lie between `r pct(min(checks18$pct))` and `r pct(max(checks18$pct))`.
+
+![The main estimate, the checks of Table 3 and the same comparison without TPASS, each with its 95% interval. Stations are weighted by size. The checks stay close to the main estimate, while the rows without TPASS show how far the comparison moves when there is no pass.](../output/figures/fig5_checks.png){#fig-checks width=100%}
+
+The spring of 2023 is the most serious doubt. From March–April to May–June, before TPASS, the July counties already gained `r pct(fake$pct)` on the later counties compared with earlier springs (p = `r pv(fake$p)`), about as much as the main estimate. If that gain continued into the summer, it could explain the whole `r pct(w$pct)`. Estimates on weekly county totals, with every county counted equally, are smaller still: `r pct(sd_row("Difference-in-differences")$pct)` for the plain comparison, `r pct(sd_row("Synthetic DiD")$pct)` (95% CI `r ci(sd_row("Synthetic DiD"))`) for a synthetic difference-in-differences that reweights counties and weeks to follow the July counties' spring path [@arkhangelsky2021synthetic], and `r pct(sd_row("DiD with linear pre-period trends")$pct)` when each county's spring trend is carried into the summer. With the typical station at `r pct(typ$pct)` as well, any effect sits at the large stations, which the main estimate weights most.
+
+### What an effect of this size means
+
+What does an effect of at most `r num(w$hi_pct, 1)`% mean? We compare it with two benchmarks and convert it into trips and carbon (@fig-size). For sums of trips we use the Poisson estimate, which measures the change in total entries and has the same upper limit. Our data reproduce the official comparison: TRA entries were `r num(s("TRA entries, March 2024"))`% higher in March 2024 than a year earlier and `r num(s("TRA entries, June 2024"))`% higher in June. The fare elasticities of Section 2 predict a rise of `r num(s("Predicted change in TRA trips, smallest"))`% to `r num(s("Predicted change in TRA trips, largest"))`% when a quarter of TRA trips get a price cut of 50% to 70% [@chiou2026tpass, p. 271]. This prediction is on the high side, because holders of TRA's own commuter tickets got a smaller cut. The effect of the pass, at most `r num(tot$hi_pct, 1)`%, lies below both.
+
+![The official comparison, the prediction from fare elasticities and our Poisson estimate of the effect with its 95% interval. Both benchmarks lie above the largest effect our data allow. The prediction applies fare elasticities of −0.29 to −0.50 to pass prices at 30–50% of the fare, for the 25% of TRA trips made with a pass.](../output/figures/fig6_size.png){#fig-size width=100%}
+
+In September 2023, `r num(pass_share)`% of TRA trips were made with a pass (p. 179). Write $u$ = `r num(tot$hi_pct / 100, 3)` for the largest rise in total entries the data allow and $s$ = `r num(pass_share / 100, 3)` for the pass share. Added trips are then at most $u/(1 + u)$ of all trips, so the share of pass trips made anyway is at least $1 - u/[(1 + u)s]$ = `r share(anyway_up)` (`r share(anyway_est)` at the Poisson estimate of `r pct(tot$pct)`). This bound uses the national pass share and counts every added trip as a pass trip. Both choices make it conservative, because the July counties' pass share was probably higher and some added trips may have used single tickets. At the upper limit, the pass added about `r big(s("Added entries a day, all July-county stations, at the upper limit"), -2)` entries a day to the `r big(s("Mean daily entries, all July-county stations"), -4)` at July-county stations.
+
+The same limit caps the carbon saving. Even if every added trip replaced a car trip of the average TRA length (`r num(s("Average TRA trip, 2019"))` km) with one person in the car, the added trips cut at most about `r big(co2, -2)` t of CO~2~ a month. IOT reports `r big(iot_co2[1])` and `r big(iot_co2[2])` t a month for all of TPASS (pp. 216–217, 274, 430), and its value of NT\$103.3 million a year equals about `r big(iot_co2[3], -2)` t a month at the NT\$300 carbon fee (pp. 250–251). So even in this generous case, added TRA trips explain at most `r share(100 * co2 / iot_co2[1])` of the smallest official figure, and `r share(100 * co2 / iot_co2[2])` and `r share(100 * co2 / iot_co2[3])` of the other two. The rest would have to come from buses, the metro, other counties or later months.
+
+### Days off and where the savings went
+
+To test H2, we let the effect differ between days off and workdays. Entries rose about `r num(day_split[2])`% on days off and `r num(day_split[1])`% on workdays, but the difference between the two (95% CI `r pct(days_off$lo_pct) |> str_remove("%")` to `r pct(days_off$hi_pct) |> str_remove("%")` percentage points, p = `r pv(days_off$p)`) could not be told apart from zero, so H2 is not supported. Fitting the two day types in separate samples gives `r pct(split_do$pct)` and `r pct(split_wd$pct)`, respectively.
+
+To describe who received the discount, we asked whether the effect differed with township income, because lower-income riders may respond more to a price cut while the pass is worth most to long-distance commuters. In the summers without TPASS, however, this comparison was too noisy: differences of `r num(inc_mde[1], 0)` to `r num(inc_mde[2], 0)` percentage points between townships one standard deviation of income apart could go unnoticed. So we describe entries and savings instead (@fig-income). Stations in the richest third of townships made `r share(third("Highest third")$share_entries)` of the entries before TPASS and those in the poorest third `r share(third("Lowest third")$share_entries)`. Many richest-third stations, though, are hubs whose entries include the return trips of commuters from outer stations, so these shares do not show whose fares fell most. Per commuter, the saving is largest at the outer, poorer stations: NT\$`r big(third("Lowest third")$mean_saving_ntd)` a month on average for a daily commuter to the hub, against NT\$`r big(third("Highest third")$mean_saving_ntd)` in the richest third.
+
+![Entries and savings at the 120 July-county stations by township income (2022 median income per tax return). One bar is one third of the stations, and entries are for May–June 2017–2019. The saving is what a commuter making 44 local-train trips a month to the regional hub (22 workdays, there and back) pays in single tickets at 2023 fares, minus the pass price.](../output/figures/fig7_income.png){#fig-income width=100%}
+
+### Car use
+
+To test H3, we applied the triple difference to gasoline sales in 17 counties, without Kaohsiung and Yilan, whose other passes overlap the window. IOT's carbon figures imply about `r big(s("IOT's car CO2 cut in car-km"))` million fewer car-km a month (p. 430, at the emission factor of p. 250). That is about 1% of national gasoline sales, or about 1.4% if the whole cut fell in the July counties. Sales did not fall: `r pct(gas$pct)` (95% CI `r ci(gas)`, p = `r pv(gas$p)`), so H3 is not supported (@tbl-follow). A fall of 1.4% is therefore ruled out, but a fall of 1% is not, because the test would catch a 1% fall only `r gas_power`% of the time. Diesel, which should not respond to the pass, fell `r num(abs(diesel$pct))`% in the same comparison, and gasoline fell `r num(abs(gas_fake$pct))`% in spring 2023, before the pass. Both point to regional swings in fuel demand that could hide a small cut in car use.
+
+```{=latex}
+\needspace{10\baselineskip}
+```
+
+```{r}
+#| label: tbl-follow
+#| tbl-colwidths: [28,30,12,30]
+#| tbl-cap: "Follow-up tests: estimates for the July counties, July–September 2023."
+pts <- \(x) str_remove(pct(x), "%")
+fu_row <- \(q, est, p, read) tibble(Test = q, `Estimate (95% CI)` = est, `p-value` = p, `How to read it` = read)
+bind_rows(
+  fu_row("Days off minus workdays (H2)", paste0(pts(days_off$pct), " points (", pts(days_off$lo_pct), " to ", pts(days_off$hi_pct), ")"),
+         pv(days_off$p), "No difference"),
+  fu_row("Gasoline sales (H3)", paste0(pct(gas$pct), " (", ci(gas), ")"),
+         pv(gas$p), paste0("A fall of more than ", num(abs(gas$lo_pct)), "% is ruled out")),
+  fu_row("Diesel sales (check)", paste0(pct(diesel$pct), " (", ci(diesel), ")"), pv(diesel$p),
+         "Should not respond to the pass")
+) |>
+  knitr::kable(align = "llll")
+```
+
+Two other outcomes could not be tested. Crashes are mixed with a nationwide reform of traffic penalties that started on June 30, 2023, one day before the pass. Comparing the counties that got the pass in October 2023 with those that got it in January 2024, when the reform applied before and after, gives an estimate too imprecise to use (`r pct(crash_oct$pct)`, 95% CI `r ci(crash_oct)`). For air quality, the monitors are too noisy: in the summers without TPASS, changes in NO~2~ of `r num(air_mde("NO2")[1], 0)`% to `r num(air_mde("NO2")[2], 0)`% could go unnoticed, while the largest pollution effect of a fare policy we found was a fall of more than 8% in a German pollution index [@gohl2024ticket].
+
+## Discussion
+
+Our estimate places TPASS on TRA among the passes that changed ridership little, and the setting explains why. Many regular riders already paid far less than the single fare, because TRA sold its own monthly commuter tickets before TPASS [@chiou2026tpass, pp. 298–299]. For them, the pass was a modest discount on trips they were already making. As in the Swiss case [@weibel2024choosing], a flat regional price is worth most to people who already ride a lot, and three months is short for the choices that tie people to cars or scooters, such as buying a vehicle or moving house. In contrast, the 9-Euro-Ticket, which raised train trips by 35%, cost riders almost nothing [@liebensteiner2026almost]. Our result agrees with the KlimaTicket's lack of short-run growth and the small change after Spain's free passes [@wallimann2024klimaticket; @albalate2024freewp], and it lies at or below the 4.3% of the 1280 pass on Taipei's metro and the 2.2% of TPASS on New Taipei's buses [@liou2025causal; @wu2025tpass].
+
+The official evaluation finds much more, partly because it compares 2024 with 2023. In May and June 2023, TRA entries were still `r num(below_2023, 0)`% below 2015–2019, while in 2024 they were `r num(above_2024, 0)`% above the 2015–2019 average (@fig-entries), so a year-on-year comparison counts part of the recovery from COVID as an effect of the pass. Our comparison removes the recovery, because the later counties recovered too. It also covers the first three months, while the official figures refer to 2024.
+
+The main limitation is the window, which covers only the first three months because the later counties received the pass in October. Comparing the October 2023 counties with the January 2024 counties would show whether the effect grew. Inference rests on 19 counties, which leaves wide intervals, and the pre-trend test rejects in 2023 though not in the summers without TPASS, so a difference between the groups that began before the pass cannot be ruled out. We assume the gate counts include pass taps, as the official evaluation does, which a statement from TRA would settle. TRA publishes no counts by ticket type or by origin and destination, so pass holders cannot be followed. Card-level records, even sampled and anonymous, would show how many pass trips were new. Finally, township income describes the area around a station, not its riders, and we left out freeway traffic, whose open files start in 2021, and YouBike trips, which have no comparable years before 2023.
+
+## Conclusion and policy implications
+
+We investigated whether TPASS coverage of TRA trains raised TRA entries, using the counties that received the pass three to six months later as a comparison group. In the first three months, the estimated effect on entries in the July counties was `r pct(w$pct)`, not statistically different from zero. If the summer pattern of earlier years held in 2023, the effect was at most about `r num(w$hi_pct, 1)`%, and at least `r share(anyway_up)` of the TRA trips made with a pass would have been made anyway. Most of the TRA discount therefore lowered fares on trips already being made. The rise on days off could not be told apart from that on workdays, and gasoline sales did not fall. Our data were too noisy to test effects on air quality and crashes.
+
+For policy, the pass lowered fares, but its effect on TRA ridership was too small for our data to detect. The official benefits that rest on new riders and less driving therefore deserve a second look. TRA riders were also concentrated in richer areas: stations in the richest third of townships made `r share(third("Highest third")$share_entries)` of entries before the pass and those in the poorest third `r share(third("Lowest third")$share_entries)`, although hub entries include commuters from outer stations, and a daily commuter from the poorer, outer stations saves the most per month. If affordability for low-income riders is the aim, discounts aimed at them may reach them better than a flat regional price [@bruno2026equity]. If more riders and fewer cars are the aim, the next evaluation should build in a comparison group from the start, as this staggered rollout allowed. Future work may focus on the October 2023 rollout, a longer window and card-level data on pass holders.
+
+## Data and code {.unnumbered}
+
+All data are open. The code that downloads them and produces every figure and table in this paper is in the project repository: <https://github.com/AramisPalacios/pba-project-group1-test>. We used R 4.6.1 and the fixest package for the regressions.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

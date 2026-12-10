@@ -1,5 +1,5 @@
-# Who benefits: the TPASS effect by the income of the station's township (question 3 in
-# analysis_plan.md, spec v3 section 5).
+# Who benefits: could the comparison detect an effect that differs with township income, and who
+# gets the money.
 #
 # Source: Fiscal Information Agency, income per tax unit by village and township (data.gov.tw #103066),
 #   tax year 2022 (民國 111, filed in May 2023, before TPASS). The rows named 合計 are township totals.
@@ -8,8 +8,8 @@
 #   data/income/station_income.csv   township and median income of each station
 #   output/tables/income_gate.csv     smallest detectable income gradient in the years without TPASS
 #   output/tables/income_terciles.csv who gets the money: July-county stations by township income
-# The test on 2023 was to run only if the gate passed. It failed on December 7, 2026 (largest
-# smallest-detectable gradient 9.0 percentage points per SD), so question 3 is descriptive only.
+# The test on 2023 was to run only if the gate in section 3 passed. It failed, so this part is
+# descriptive only.
 
 source("R/00_setup.R")
 source("R/wild_boot.R")
@@ -88,7 +88,7 @@ print(gate, width = Inf)
 cat("Income gate: largest smallest-detectable gradient", round(max(gate$mde_pct), 2),
     "pp per SD ->", if (gate$passes[1]) "passes: the 2023 test runs" else "fails: question 3 is descriptive only", "\n")
 
-# 4. Who gets the money (descriptive, spec v3 section 5) ---------------------------------------------
+# 4. Who gets the money (descriptive) ---------------------------------------------
 # July-county sample stations by township income tercile: their share of the stations, of the entries
 # before TPASS (mean daily entries, May-June 2017-2019) and the monthly saving of a daily commuter to
 # the regional hub against single fares (03_build_panel.R; holders of TRA's own monthly tickets saved
