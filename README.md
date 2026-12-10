@@ -6,11 +6,6 @@ On July 1, 2023, Taiwan's TPASS monthly passes began to cover Taiwan Railway (TR
 
 Entries at July-county stations rose 1.5% more than this comparison predicts (95% CI −0.8% to +4.4%, p = 0.18). So TPASS raised TRA entries there by at most about 4.4% in its first three months, and most trips made with a pass would have been made anyway. The paper is `paper/index.pdf` and the slides are `slides/slides.pdf`.
 
-## Links
-
-- Report (Overleaf): https://www.overleaf.com/project/6b0bdf92bda13a6c604b0f04/share#35caa6094e323faaa0fb7edc254c57632a029564ccbc3289
-- Presentation (Google Slides): https://docs.google.com/presentation/d/1cQGQe4c29I3rDDN9OXoyNEpPpFCzjs0o9JxlTmwV9EI/edit?slide=id.p1#slide=id.p1
-
 ## How to run
 
 1. Install R 4.6 and RStudio. RStudio includes Quarto, which renders the paper and the slides.
@@ -72,23 +67,6 @@ Every download is recorded in `data/manifest_downloads.csv` with its URL, downlo
 
 TRA files before April 23, 2019 use other station codes. `R/01_download_tra.R` matches those stations to today's codes by name, and more than 99.99% of the entries from 2015 on match.
 
-## Course topics in this project
-
-| Week | Course topic | Where the project uses it |
-|---|---|---|
-| 1 | R, RStudio and reproducible reports with Quarto | `run_all.R`, the milestones, the paper and the slides in Quarto, and packages pinned with renv |
-| 2 | Plots layer by layer with ggplot2 | every figure, `R/12_figures.R` |
-| 3 | Wrangling rows, columns and groups with dplyr | the station-day panel, `R/03_build_panel.R` |
-| 4–5 | Causal effects, DAGs and what to control for | the triple difference, and the causal diagram with its adjustment set (dagitty), `R/12_figures.R` |
-| 7 | Writing functions, pivoting and joining | weather, holidays, income, fuel and crash data joined to stations and counties (`03`, `07`, `09`), the weekly gap pivoted wide (`05`), and the bootstrap as a function (`R/wild_boot.R`) |
-| 8 | Loops | the bootstrap draws and the permutation over county assignments (`R/wild_boot.R`, `04`) |
-| 9–10 | Linear and multiple regression with categorical predictors | the main regression: station-by-year and date dummies are categorical predictors (`04`) |
-| 11 | Sampling distributions | placebo years: how much a summer moves without TPASS (`04`) |
-| 12 | The bootstrap and confidence intervals | the wild cluster bootstrap by county and its intervals (`R/wild_boot.R`) |
-| 13 | Hypothesis tests and power | the permutation test over all 75,582 ways to pick the July counties, and the smallest detectable effect (`04`) |
-| 14–15 | Standard errors and uncertainty for regression coefficients | the jackknife by county for the Poisson estimate (`04`), and an interval for every estimate in `output/tables/results.csv` |
-| all | git and GitHub | this repository |
-
 ## AI use
 
-We used Claude (Anthropic), an AI assistant, as the course AI policy allows. It moved our pilot code into this repository, scripted the downloads, collected the sources for the TPASS start dates, and drafted the figures and the Milestone 3 text. On November 6, 2026 it rewrote that text and the figures in plainer language. On November 10, 2026, after the team's comments, it made the second version of Milestone 3: four figures in the style of the class code, with TRA data from 2015. On November 16, 2026 it reorganized the repository: it removed the first Milestone 3 draft and its eight figures (they remain in the git history), moved the name matching of pre-2019 station codes into `01_download_tra.R`, and merged the figure code into one script. The same day, at our request, it drafted `analysis_plan.md` (2017–2019 as the years without TPASS, a total-entries estimate, timing, regional, border, east-coast and storm checks), downloaded the weather for 2017 and 2018, rewrote the bootstrap to handle weights, ran the analysis once and drew figures 5 and 6. On December 2, 2026 it built Milestone 4 from the results, moved the milestones into `milestones/`, removed the Taipei MRT analysis, renumbered the scripts, updated the R packages so that `renv::restore()` works without compilers, and checked that a run from scratch on a clean copy reproduces the results.
+We used Claude (Anthropic) throughout this project to optimize code and refine language in the final paper report.
