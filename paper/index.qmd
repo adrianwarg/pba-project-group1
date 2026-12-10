@@ -259,7 +259,7 @@ For policy, the pass lowered fares, but its effect on TRA ridership was too smal
 
 ## Data and code {.unnumbered}
 
-All data are open. The code that downloads them and produces every figure and table in this paper is in the project repository: <https://github.com/AramisPalacios/pba-project-group1-test>. We used R 4.6.1 and the fixest package for the regressions.
+All data are open. The code that downloads them and produces every figure and table in this paper is in the project repository: <https://github.com/adrianwarg/pba-project-group1>. We used R 4.6.1 and the fixest package for the regressions.
 
 ## References {.unnumbered}
 

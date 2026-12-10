@@ -265,7 +265,7 @@ $\ln(Y_{st}+1) = \beta\, J_s S_t + \delta\, J_s S_t T_t + \mathbf{W}_{st}'\gamma
 
 \numitem{3}{Build the comparison group into the next evaluation}{The staggered rollout allowed it. Card-level data would show which pass trips are new.}
 
-\refs{Code and data: github.com/AramisPalacios/pba-project-group1-test}
+\refs{Code and data: github.com/adrianwarg/pba-project-group1}
 
 \takeaway{Lower fares for existing riders, few new riders.}
 
