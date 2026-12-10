@@ -89,10 +89,9 @@ cat("Income gate: largest smallest-detectable gradient", round(max(gate$mde_pct)
     "pp per SD ->", if (gate$passes[1]) "passes: the 2023 test runs" else "fails: question 3 is descriptive only", "\n")
 
 # 4. Who gets the money (descriptive) ---------------------------------------------
-# July-county sample stations by township income tercile: their share of the stations, of the entries
-# before TPASS (mean daily entries, May-June 2017-2019) and the monthly saving of a daily commuter to
-# the regional hub against single fares (03_build_panel.R; holders of TRA's own monthly tickets saved
-# less). Stations in the same township stay in the same tercile.
+# July-county sample stations by township income third: their share of the stations and of the
+# entries before TPASS (May-June 2017-2019), and the monthly saving of a daily commuter to the
+# regional hub (03_build_panel.R). Stations in the same township stay in the same third.
 before <- ps |>
   filter(year %in% base_years, month(date) %in% 5:6) |>
   group_by(code) |>

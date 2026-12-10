@@ -4,7 +4,7 @@
 # The same event study and test are run with each of 2017, 2018 and 2019 as the TPASS year against
 # the other two years without TPASS, as in the placebo years of check 16, to see whether such
 # rejections also happen without TPASS. Bins, weights, weather, fixed effects and clustering are those
-# of section 6 of 04_analysis.R.
+# of section 5 of 04_analysis.R.
 #
 # Needs: data/station_day.csv.gz and data/stations.csv (03_build_panel.R), output/tables/results.csv (04).
 # Output: output/tables/event_study_pretest_placebo.csv

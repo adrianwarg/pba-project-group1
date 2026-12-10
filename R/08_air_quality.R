@@ -68,10 +68,8 @@ if (!file.exists(day_file)) {
   }
 
   # 3. Daily means -------------------------------------------------------------------------------
-  # A daily mean needs at least 18 valid hours (US EPA, 40 CFR Part 50, Appendix N). Hours coded "ND"
-  # (below the detection limit; the smallest reported PM2.5 value is 2) count as valid at 1, half the
-  # detection limit (EPA QA/G-9S); pm25_nd_hours lets the checks with ND = 0 or 2 be computed from the
-  # daily mean. Negative values are kept, as EPA asks; "nan" is missing.
+  # A daily mean needs at least 18 valid hours (US EPA rule). Hours coded "ND" (below the detection
+  # limit) count as 1, half the limit. Negative values are kept and "nan" is missing.
   hourly <- map_dfr(air_years, \(y) read_csv(file.path(raw_dir, paste0("aqi_hourly_", y, ".csv.gz")),
                                              col_types = cols(.default = "c")))
   cat("Hourly rows:", nrow(hourly), "| ND values for NO2:", sum(hourly$no2 == "ND", na.rm = TRUE),
