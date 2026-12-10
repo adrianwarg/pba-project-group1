@@ -6,6 +6,11 @@ On July 1, 2023, Taiwan's TPASS monthly passes began to cover Taiwan Railway (TR
 
 Entries at July-county stations rose 1.5% more than this comparison predicts (95% CI −0.8% to +4.4%, p = 0.18). So TPASS raised TRA entries there by at most about 4.4% in its first three months, and most trips made with a pass would have been made anyway. The paper is `paper/index.pdf` and the slides are `slides/slides.pdf`.
 
+## Links
+
+- Report (Overleaf): https://www.overleaf.com/project/6b0bdf92bda13a6c604b0f04/share#35caa6094e323faaa0fb7edc254c57632a029564ccbc3289
+- Presentation (Google Slides): https://docs.google.com/presentation/d/1cQGQe4c29I3rDDN9OXoyNEpPpFCzjs0o9JxlTmwV9EI/edit?slide=id.p1#slide=id.p1
+
 ## How to run
 
 1. Install R 4.6 and RStudio. RStudio includes Quarto, which renders the paper and the slides.
