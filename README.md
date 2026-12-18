@@ -4,7 +4,7 @@ Group 1, Programming for Business Analytics (NTHU, fall 2026): Aramis Palacios, 
 
 On July 1, 2023, Taiwan's TPASS monthly passes began to cover Taiwan Railway (TRA) trains in 11 counties, the July counties. In the other 8 counties with TRA stations, the later counties, they covered TRA from October 2023 or January 2024. We compare the change in daily entries from May–June to July–September at 183 stations in the two groups, in 2023 and in 2017–2019, three summers without TPASS (a triple difference).
 
-Entries at July-county stations rose 1.5% more than this comparison predicts (95% CI −0.8% to +4.4%, p = 0.18). So TPASS raised TRA entries there by at most about 4.4% in its first three months, and most trips made with a pass would have been made anyway. The paper is `paper/index.pdf` and the slides are `slides/slides.pdf`.
+Entries at July-county stations rose 1.5% more than this comparison predicts (95% CI −0.8% to +4.4%, p = 0.18). A pre-trend test rejects in 2023 (p = 0.033), so the two groups may already have been drifting apart before the pass. Entries rose 2.5% at stations with at least as many entries on days off as on workdays (p = 0.041), an exploratory result that does not hold after correcting for six tests. Even at the upper limit of the interval, 4.4% in the first three months, most trips made with a pass would have been made anyway. The paper is `paper/index.pdf` and the slides are `slides/slides.pdf`.
 
 ## How to run
 
@@ -33,6 +33,7 @@ R/10_sdid.R                synthetic difference-in-differences on the spring 202
 R/11_follow_ups.R          days off against workdays (H2), gasoline sales (H3), crashes
 R/12_figures.R             every figure in the paper and the slides
 R/13_pretest_placebo.R     the event-study pre-test in the summers without TPASS
+R/14_subgroups.R           the effect at commuter and other stations, and at larger and smaller ones
 R/wild_boot.R              the wild cluster bootstrap by county
 data/                      processed data (in git)
 data-raw/                  raw downloads (not in git)

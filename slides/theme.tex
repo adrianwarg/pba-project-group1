@@ -2,6 +2,7 @@
 % number at the bottom right, and the message of each slide in a line at its foot.
 \usepackage[default,defaultsans,proportional]{lato}
 \usepackage{tikz}
+\usetikzlibrary{positioning,calc}
 \usepackage{array}
 \usepackage{booktabs}
 \graphicspath{{../output/figures/slides/}}
@@ -115,6 +116,17 @@
 % statement with an accent bar on the left
 \newcommand{\statement}[1]{\par\noindent{\color{accent}\vrule width 1.6pt}\hspace{4mm}%
   \begin{minipage}{\dimexpr\linewidth-6mm\relax}\raggedright#1\end{minipage}\par}
+% a big number with a caption, for the two or three figures a slide is about
+\newcommand{\bignum}[2]{{\raggedright\fontsize{24}{27}\selectfont\bfseries\color{accent}#1\par}%
+  \vspace{1.2mm}{\raggedright #2\par}}
+\newcommand{\bigcaveat}[2]{{\raggedright\fontsize{24}{27}\selectfont\bfseries\color{muted}#1\par}%
+  \vspace{1.2mm}{\raggedright #2\par}}
+% a hypothesis on one line
+\newcommand{\hypline}[2]{\par\noindent\makebox[11mm][l]{\color{accent}\Large\bfseries #1}\parbox[t]{\dimexpr\linewidth-11mm\relax}{\raggedright\large #2}\par\vspace{2.6mm}}
+% one step of a process: a tinted box with a bold line and a grey line (inside a tikzpicture)
+\tikzset{stepbox/.style={fill=tint,rounded corners=2pt,inner sep=2.4mm,text width=40mm,align=left,
+  minimum height=27mm,anchor=north west}}
+\newcommand{\steptext}[2]{\hyphenpenalty=10000{\large\bfseries #1\par}\vspace{1mm}{\small\color{muted}#2\par}}
 % tags that tie the gaps to the contributions
 \newcommand{\chip}[2]{\tikz[baseline=(c.base)]\node[draw=#1,text=#1,rounded corners=1.5pt,
   inner xsep=2.2pt,inner ysep=1.4pt,line width=0.6pt,font=\footnotesize\bfseries](c){#2};}
