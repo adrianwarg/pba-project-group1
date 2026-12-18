@@ -1,10 +1,11 @@
 # Figures for the paper and the slides, drawn as one set from the tables in output/tables/. Numbers
 # follow the paper: 1 entries by month, 2 causal diagram, 3 weekly gap, 4 event study, 5 checks,
-# 6 what the size means, 7 who gets the money. The paper's captions carry the finding, the source and
-# what one mark is, so the figures have no titles.
+# 6 what the size means, 7 who gets the money, and 8 the effect in groups of stations (slides only).
+# The paper's captions carry the finding, the source and what one mark is, so the figures have no titles.
 #
 # Needs: output/tables/ from 04 (results.csv, event_study_ddd.csv), 05 (monthly_entries.csv,
-#        weekly_gap.csv), 06 (significance.csv) and 07 (income_terciles.csv); data/stations.csv (03).
+#        weekly_gap.csv), 06 (significance.csv), 07 (income_terciles.csv) and 14 (subgroups.csv);
+#        data/stations.csv (03).
 #        Packages: tidyverse and dagitty.
 # Output: output/figures/fig1_entries.png to fig7_income.png, and the slide versions in
 #         output/figures/slides/.
@@ -49,7 +50,7 @@ fig1 <- ggplot(monthly, aes(month, entries / 1000)) +
   scale_y_continuous(labels = scales::label_comma(), limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
   labs(x = NULL, y = "Entries per day (thousands)") +
   theme_paper()
-save_fig(fig1, "fig1_entries.png", height = 3.2)
+save_fig(fig1, "fig1_entries.png", height = 2.6)
 
 # 2. Causal diagram (dagitty, as in PBA 5) -----------------------------------------------------------------
 # Station-year effects close the path through County, day effects the path through Calendar, and the
@@ -145,7 +146,7 @@ fig3 <- ggplot(gap, aes(week, gap, group = year, color = years)) +
   scale_y_continuous(labels = pct_label) +
   labs(x = "Weeks before and after July 1", y = "July counties against later counties") +
   theme_paper()
-save_fig(fig3, "fig3_weekly_gap.png", height = 3.8)
+save_fig(fig3, "fig3_weekly_gap.png", height = 3.0)
 
 # 4. Event study in two-week bins ------------------------------------------------------------------------
 es <- tab("event_study_ddd.csv") |>
@@ -163,7 +164,7 @@ fig4 <- ggplot(es, aes(x, pct)) +
   scale_y_continuous(labels = pct_label) +
   labs(x = "Weeks before and after July 1 (two-week bins)", y = "Effect on TRA entries") +
   theme_paper()
-save_fig(fig4, "fig4_event_study.png", height = 3.6)
+save_fig(fig4, "fig4_event_study.png", height = 2.8)
 
 # 5. Main estimates, checks and placebos -----------------------------------------------------------------
 # Only the checks of the paper's Table 3; every check is in results.csv.
@@ -196,7 +197,7 @@ fig5 <- ggplot(checks, aes(pct, label, color = kind)) +
   guides(color = guide_legend(nrow = 1), fill = "none") +
   theme_paper() +
   theme(panel.grid.major.y = element_blank(), legend.text = element_text(size = 9))
-save_fig(fig5, "fig5_checks.png", height = 3.4)
+save_fig(fig5, "fig5_checks.png", height = 3.0)
 
 # 6. What the size means: the official comparison, fare elasticities and our estimate ---------------------
 sig <- tab("significance.csv")
@@ -229,49 +230,99 @@ fig6 <- ggplot(size, aes(y = row)) +
   labs(x = "Change in TRA trips", y = NULL) +
   theme_paper() +
   theme(panel.grid.major.y = element_blank())
-save_fig(fig6, "fig6_size.png", height = 3.4)
+save_fig(fig6, "fig6_size.png", height = 2.3)
 
 # 7. Who gets the money: entries and savings by township income third ------------------------------------
+# The saving is shown against single tickets and against TRA's own monthly ticket (07_income.R).
+saving_series <- c("Against 44 single tickets", "Against TRA's monthly ticket")
 income <- tab("income_terciles.csv") |>
   mutate(third = sprintf("%s\nNT$%sk, %d stations", tercile, str_replace(income_range_k, " - ", "–"), stations),
-         third = fct_rev(fct_inorder(third))) |>
-  select(third, share_entries, mean_saving_ntd) |>
-  pivot_longer(-third, names_to = "measure") |>
-  mutate(measure = recode(measure,
-                          share_entries = "Share of entries before TPASS",
-                          mean_saving_ntd = "Monthly saving, daily commuter to the hub") |>
-           fct_inorder(),
-         text = if_else(str_starts(measure, "Share"), sprintf("%.0f%%", value),
-                        paste0("NT$", scales::comma(round(value)))))
-fig7 <- ggplot(income, aes(value, third)) +
-  geom_col(width = 0.45, fill = col[["july"]]) +
-  geom_text(aes(label = text), hjust = -0.15, size = 3.3, color = col[["ink"]]) +
-  facet_wrap(~measure, scales = "free_x") +
-  scale_x_continuous(expand = expansion(mult = c(0, 0.4)), labels = NULL) +
+         third = fct_rev(fct_inorder(third)))
+income7 <- bind_rows(
+  income |> transmute(third, panel = "Share of entries before TPASS", series = "Share", value = share_entries,
+                      text = sprintf("%.0f%%", value)),
+  income |> transmute(third, `Against 44 single tickets` = mean_saving_ntd,
+                      `Against TRA's monthly ticket` = mean_saving_monthly_ntd) |>
+    pivot_longer(-third, names_to = "series") |>
+    mutate(panel = "Monthly saving, daily commuter to the hub", text = paste0("NT$", scales::comma(round(value))))) |>
+  mutate(panel = fct_inorder(panel), series = factor(series, levels = c("Share", saving_series)))
+bars <- position_dodge2(width = 0.8, reverse = TRUE, preserve = "single")
+fig7 <- ggplot(income7, aes(value, third, fill = series)) +
+  geom_col(width = 0.8, position = bars) +
+  geom_text(aes(label = text, group = series), position = bars, hjust = -0.15, size = 3.1, color = col[["ink"]]) +
+  facet_wrap(~panel, scales = "free_x") +
+  scale_fill_manual(values = c(Share = col[["july"]], `Against 44 single tickets` = col[["july"]],
+                               `Against TRA's monthly ticket` = "#84b9f3"), breaks = saving_series) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.45)), labels = NULL) +
   labs(x = NULL, y = NULL) +
   theme_paper() +
   theme(panel.grid.major = element_blank(), strip.text = element_text(hjust = 0, color = col[["ink"]]),
-        panel.spacing = unit(1.5, "lines"))
+        panel.spacing = unit(1.5, "lines"), legend.justification = "right")
 save_fig(fig7, "fig7_income.png", height = 2.8)
 
-# Slides: the same figures at the width of a slide's text, so their labels keep their size, and a map
-# of the sample stations ---------------------------------------------------------------------------------
+# 8. The effect in groups of stations (slides only; the paper has the table) -------------------------------
+sg <- tab("subgroups.csv")
+main8 <- tab("results.csv") |> filter(estimand == "Weighted by station size", str_starts(spec, "Main: "))
+groups8 <- bind_rows(
+  tibble(label = "All 183 stations (main estimate)", pct = main8$pct, lo = main8$lo_pct, hi = main8$hi_pct, p = main8$p,
+         kind = "Main estimate"),
+  sg |> filter(!str_starts(group, "Gap")) |>
+    arrange(match(group, c("Other stations", "Commuter stations", "Above the median", "At or below"))) |>
+    transmute(label = sprintf("%s (%d)", recode(group, `Other stations` = "Non-commuter stations",
+                                                `Above the median` = "Larger stations", `At or below` = "Smaller stations"),
+                              stations),
+              pct, lo = lo_pct, hi = hi_pct, p, kind = if_else(p < 0.05, "Different from zero at 5%", "Not different from zero"))) |>
+  mutate(label = fct_rev(fct_inorder(label)),
+         text = sprintf("%s%.1f%%  (p = %s)", if_else(pct > 0, "+", "−"), abs(pct), formatC(p, format = "f", digits = 2)))
+fig8 <- ggplot(groups8, aes(pct, label, color = kind)) +
+  geom_vline(xintercept = 0, color = col[["axis"]], linewidth = 0.4) +
+  geom_errorbar(aes(xmin = lo, xmax = hi), width = 0, linewidth = 0.7, orientation = "y") +
+  geom_point(aes(fill = kind), shape = 21, color = "white", size = 3, stroke = 0.6) +
+  geom_text(aes(x = pmax(hi, 0), label = text), hjust = 0, nudge_x = 0.8, size = 3.1, color = col[["ink"]]) +
+  scale_color_manual(values = c(`Main estimate` = col[["ink2"]], `Different from zero at 5%` = col[["july"]],
+                                `Not different from zero` = col[["context"]])) +
+  scale_fill_manual(values = c(`Main estimate` = col[["ink2"]], `Different from zero at 5%` = col[["july"]],
+                               `Not different from zero` = col[["context"]]), guide = "none") +
+  scale_x_continuous(labels = pct_label, expand = expansion(mult = c(0.03, 0.42))) +
+  labs(x = "Effect on TRA entries (blue: p below 0.05)", y = NULL) +
+  guides(color = "none") +
+  theme_paper() +
+  theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(size = 10, color = col[["ink"]]))
+
+# Slides: the same figures sized to the space a slide leaves (148 mm wide, about 50 mm high under a
+# title and above the takeaway line), so that they fill the text width and keep their labels' size,
+# and a map of the sample stations ----------------------------------------------------------------------
 save_slide <- \(p, file, height, width = 5.8) {
   dir.create(file.path(paths$fig, "slides"), showWarnings = FALSE)
   ggsave(file.path(paths$fig, "slides", file), p, width = width, height = height, dpi = 300, bg = "white")
 }
-save_slide(fig1 + labs(y = "Thousands a day"), "entries.png", height = 1.95)
+save_slide(fig1 + labs(y = "Thousands a day"), "entries.png", height = 1.9)
 save_slide(draw_dag(5.8, 2.2), "causal_diagram.png", height = 2.2)
 save_slide(fig3 + labs(y = "Gap between the groups"), "weekly_gap.png", height = 1.95)
-save_slide(fig4, "event_study.png", height = 1.8)
+save_slide(fig4, "event_study.png", height = 1.75)
 fig5_slide <- fig5 +
   scale_color_manual(values = set_names(c(col[["july"]], col[["ink2"]], col[["context"]]), levels(checks$kind)),
                      labels = c("Main estimate", "Checks", "Without TPASS")) +
-  theme(legend.location = "plot", axis.text.y = element_text(size = 8))
-save_slide(fig5_slide, "checks.png", height = 2.05)
+  theme(legend.location = "plot", axis.text.y = element_text(size = 9))
+save_slide(fig5_slide, "checks.png", height = 2.3)
 short_rows <- \(x) x |> str_replace("Official comparison:\n", "Official: ") |> str_replace(" against ", " vs. ") |>
-  str_replace("(?s)Our estimate.*", "Our estimate (Poisson)")
-save_slide(fig6 + scale_y_discrete(limits = levels(size$row), labels = short_rows), "size.png", height = 1.5)
+  str_replace("(?s)Our estimate.*", "This study (Poisson, total entries)")
+save_slide(fig6 + scale_y_discrete(limits = levels(size$row), labels = short_rows), "size.png", height = 1.55)
+save_slide(fig8, "groups.png", height = 1.85)
+savings_slide <- filter(income7, series != "Share") |>
+  mutate(third = fct_rev(fct_inorder(str_extract(as.character(fct_rev(third)), "^[A-Za-z]+ third")))) |>
+  ggplot(aes(value, third, fill = series)) +
+  geom_col(width = 0.8, position = bars) +
+  geom_text(aes(label = text, group = series), position = bars, hjust = -0.12, size = 3.2, color = col[["ink"]]) +
+  scale_fill_manual(values = c(`Against 44 single tickets` = col[["july"]], `Against TRA's monthly ticket` = "#84b9f3"),
+                    labels = c("Against single tickets", "Against TRA's 30-day ticket")) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.45)), labels = NULL) +
+  guides(fill = guide_legend(ncol = 1)) +
+  labs(x = "Monthly saving, by township income", y = NULL) +
+  theme_paper() +
+  theme(panel.grid.major = element_blank(), axis.text.y = element_text(size = 10, color = col[["ink"]]),
+        legend.text = element_text(size = 9.5))
+save_slide(savings_slide, "savings.png", height = 2.3, width = 3.3)
 
 stations <- read_csv(file.path(paths$data, "stations.csv"), col_types = cols(code = "c"), show_col_types = FALSE) |>
   filter(!is.na(lat)) |>
@@ -292,6 +343,6 @@ map <- ggplot(stations, aes(lon, lat, color = group, size = group)) +
   coord_quickmap() +
   theme_void(base_size = 11) +
   theme(legend.position = "right", legend.title = element_blank(), legend.text = element_text(color = col[["ink"]]))
-save_slide(map, "station_map.png", height = 2.25, width = 3.1)
+save_slide(map, "station_map.png", height = 2.3, width = 3.3)
 
 cat("Figures saved in", paths$fig, "\n")

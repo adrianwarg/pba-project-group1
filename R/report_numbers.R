@@ -55,6 +55,21 @@ day_split <- str_match(days_off$note, "workdays ([+-][0-9.]+)%, days off ([+-][0
 air <- tab("air_gate.csv"); air_mde <- \(pol) range(air$mde_pct[air$pollutant == pol])
 inc_gate <- tab("income_gate.csv"); inc_mde <- range(inc_gate$mde_pct)
 inc <- tab("income_terciles.csv"); third <- \(t) inc |> filter(tercile == t)
+sav <- tab("savings_monthly_ticket.csv")
+sav_single <- sav |> filter(str_starts(compared_with, "44")); sav_month <- sav |> filter(str_starts(compared_with, "TRA"))
+new_per_100 <- 100 - anyway_est                  # new trips per 100 pass trips, at the Poisson estimate
+new_per_100_up <- 100 - anyway_up                # and at the upper limit
+
+# Groups of stations (R/14_subgroups.R)
+sg <- tab("subgroups.csv"); sgr <- \(g) sg |> filter(group == g)
+non_comm <- sgr("Other stations"); comm <- sgr("Commuter stations"); gap_day <- sgr("Gap (commuter vs other)")
+large <- sgr("Above the median"); small <- sgr("At or below"); gap_size <- sgr("Gap (above vs below)")
+sgc <- tab("subgroup_checks.csv")
+sgc_v <- \(start, g) sgc |> filter(str_starts(check, fixed(start)), group == g) |> pull(value)
+sg_pre <- \(g) sgc_v("Pre-trend test", g)
+sg_placebo <- sgc |> filter(str_starts(check, "Placebo|Fake start"))
+both_types <- sgc |> filter(str_starts(check, "Day-type gap, only the")) |> mutate(n = as.integer(str_extract(check, "\\d+")))
+
 tpass <- read_csv(file.path("data", "tpass_dates.csv"), show_col_types = FALSE)
 gas_counties <- setdiff(tpass$county_zh, c("高雄市", "宜蘭縣"))
 gas_n <- read_csv(file.path("data", "fuel", "county_month_fuel.csv"), show_col_types = FALSE) |>

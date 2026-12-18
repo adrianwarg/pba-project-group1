@@ -1,0 +1,7 @@
+split,group,stations,july_counties,later_counties,station_days,share_july_entries,estimate,pct,lo_pct,hi_pct,p,mde_pct,p_holm,size_cut
+Size,Above the median,91,10,8,55692,95.1,0.015608704081622696,1.6,-0.6,4.1,0.143,3.2,0.573,1009
+Size,At or below,92,9,8,56298,4.9,-0.008146109676944836,-0.8,-7.4,6.8,0.818,10.1,0.989,1009
+Size,Gap (above vs below),183,11,8,111990,NA,0.023759506184775313,2.4,-4.3,9.1,0.494,9.4,0.989,1009
+Day type,Commuter stations,56,9,5,34272,23.6,-0.04956407736331616,-4.8,-22.2,2.7,0.18,12.1,0.573,1009
+Day type,Other stations,127,11,8,77718,76.4,0.02426970143241232,2.5,0.1,5,0.041,3.7,0.205,1009
+Day type,Gap (commuter vs other),183,11,8,111990,NA,-0.07383472289236952,-7.1,-24.7,-0.5,0.03,11.6,0.18,1009

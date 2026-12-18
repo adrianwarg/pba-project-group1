@@ -1,0 +1,34 @@
+check,split,group,value,p,note
+Pre-trend test (p),Size,Above the median,0.05239810688900877,NA,NA
+Pre-trend test (p),Size,At or below,0.554749388339717,NA,NA
+Pre-trend test (p),Day type,Commuter stations,0.1402832573934929,NA,NA
+Pre-trend test (p),Day type,Other stations,0.6388104447477343,NA,NA
+Fake start: May-June against March-April 2023,Size,Above the median,1.819367311827591,0.11611611611611612,NA
+Fake start: May-June against March-April 2023,Size,At or below,-0.5187918128047864,0.6076076076076076,NA
+Fake start: May-June against March-April 2023,Size,Gap (above vs below),2.350028993060871,0.11711711711711711,NA
+Fake start: May-June against March-April 2023,Day type,Commuter stations,2.0418754224904134,0.2032032032032032,NA
+Fake start: May-June against March-April 2023,Day type,Other stations,1.5045649478199863,0.17417417417417416,NA
+Fake start: May-June against March-April 2023,Day type,Gap (commuter vs other),0.523444133302875,0.7017017017017017,weather bins shared by the two groups
+Placebo: 2017 as the TPASS year,Size,Above the median,0.7451802869156587,0.4974974974974975,NA
+Placebo: 2017 as the TPASS year,Size,At or below,3.8344289125643582,0.12712712712712712,NA
+Placebo: 2017 as the TPASS year,Size,Gap (above vs below),-2.992309109072566,0.22322322322322322,weather bins shared by the two groups
+Placebo: 2017 as the TPASS year,Day type,Commuter stations,-0.9119883981592136,0.8398398398398398,NA
+Placebo: 2017 as the TPASS year,Day type,Other stations,1.4267070608999788,0.22722722722722724,NA
+Placebo: 2017 as the TPASS year,Day type,Gap (commuter vs other),-2.3070990674331715,0.7147147147147147,NA
+Placebo: 2018 as the TPASS year,Size,Above the median,-1.2265162847058475,0.24224224224224225,NA
+Placebo: 2018 as the TPASS year,Size,At or below,-0.9878990644197283,0.5885885885885885,NA
+Placebo: 2018 as the TPASS year,Size,Gap (above vs below),-0.15734987320706884,0.944944944944945,weather bins shared by the two groups
+Placebo: 2018 as the TPASS year,Day type,Commuter stations,-0.4293997340768074,0.7647647647647647,NA
+Placebo: 2018 as the TPASS year,Day type,Other stations,-1.5884823933644543,0.12212212212212212,NA
+Placebo: 2018 as the TPASS year,Day type,Gap (commuter vs other),1.1780615351870027,0.5065065065065065,NA
+Placebo: 2019 as the TPASS year,Size,Above the median,0.4936123623028754,0.6666666666666666,NA
+Placebo: 2019 as the TPASS year,Size,At or below,-2.730963595247282,0.5295295295295295,NA
+Placebo: 2019 as the TPASS year,Size,Gap (above vs below),3.247239426727244,0.35735735735735735,weather bins shared by the two groups
+Placebo: 2019 as the TPASS year,Day type,Commuter stations,1.3562450988629404,0.8608608608608609,NA
+Placebo: 2019 as the TPASS year,Day type,Other stations,0.18574938731032997,0.7717717717717718,NA
+Placebo: 2019 as the TPASS year,Day type,Gap (commuter vs other),1.1697269531250276,0.8628628628628628,NA
+"Day-type gap, equal weights",Day type,Gap (commuter vs other),-7.912187178982788,NA,NA
+"Day-type gap, only the 14 counties with both kinds",Day type,Gap (commuter vs other),-6.662915857115548,NA,NA
+Day-type gap without each county in turn: smallest,Day type,Gap (commuter vs other),-10.33834118208732,NA,NA
+Day-type gap without each county in turn: largest,Day type,Gap (commuter vs other),-4.649234229788924,NA,NA
+Later counties with commuter stations,Day type,Commuter stations,5,NA,NA

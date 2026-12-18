@@ -8,6 +8,7 @@
 #   data/income/station_income.csv   township and median income of each station
 #   output/tables/income_gate.csv     smallest detectable income gradient in the years without TPASS
 #   output/tables/income_terciles.csv who gets the money: July-county stations by township income
+#   output/tables/savings_monthly_ticket.csv  the commuter's saving against single tickets and TRA's monthly ticket
 # The test on 2023 was to run only if the gate in section 3 passed. It failed, so this part is
 # descriptive only.
 
@@ -98,7 +99,8 @@ before <- ps |>
   summarise(entries_before = mean(entries))
 terciles <- station_income |>
   filter(cohort == "Wave 1") |>
-  left_join(stations |> select(code, savings, region), by = "code") |>
+  left_join(stations |> select(code, savings, region, fare_2023, pass_price), by = "code") |>
+  mutate(savings_monthly = pmax(0, 0.85 * 21 * 2 * fare_2023 - pass_price)) |>   # against TRA's monthly ticket (section 5)
   left_join(before, by = "code") |>
   mutate(tercile = cut(median_k, quantile(median_k, c(0, 1/3, 2/3, 1)), include.lowest = TRUE,
                        labels = c("Lowest third", "Middle third", "Highest third"))) |>
@@ -107,7 +109,22 @@ terciles <- station_income |>
             income_range_k = paste(min(median_k), "-", max(median_k)),
             entries_before = sum(entries_before),
             mean_saving_ntd = mean(savings), median_saving_ntd = median(savings),
+            mean_saving_monthly_ntd = mean(savings_monthly),
             north = sum(region == "North"), central = sum(region == "Central"), south = sum(region == "South")) |>
   mutate(share_stations = 100 * stations / sum(stations), share_entries = 100 * entries_before / sum(entries_before))
 write_csv(terciles, file.path(paths$tab, "income_terciles.csv"))
 print(terciles, width = Inf)
+
+# 5. Savings against TRA's own monthly ticket ---------------------------------------------------------
+# Before TPASS, TRA sold a 30-day commuter ticket priced at 21 days of return fares less 15% (Public
+# Television Service, December 31, 2014). For the same daily commuter to the hub, the saving with the
+# pass against that ticket, set to zero where the pass costs more, as for single tickets.
+july_st <- stations |>
+  filter(balanced, cohort == "Wave 1") |>
+  mutate(monthly_ticket = 0.85 * 21 * 2 * fare_2023, savings_monthly = pmax(0, monthly_ticket - pass_price))
+savings_cmp <- tibble(compared_with = c("44 single tickets", "TRA's 30-day ticket"),
+                      mean_saving_ntd = c(mean(july_st$savings), mean(july_st$savings_monthly)),
+                      stations_with_saving = c(sum(july_st$savings > 0), sum(july_st$savings_monthly > 0)),
+                      stations = nrow(july_st))
+write_csv(savings_cmp, file.path(paths$tab, "savings_monthly_ticket.csv"))
+print(savings_cmp)

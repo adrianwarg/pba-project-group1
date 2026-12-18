@@ -13,6 +13,7 @@ scripts <- c("R/01_download_tra.R",       # TRA ridership and station list
              "R/09_download_outcomes.R",  # fuel sales and road crashes
              "R/10_sdid.R",               # synthetic difference-in-differences on the spring 2023 path
              "R/11_follow_ups.R",         # days off, gasoline, crashes in the October rollout
+             "R/14_subgroups.R",          # the effect in groups of stations (before 12, which plots it)
              "R/12_figures.R",            # every figure for the paper and the slides
              "R/13_pretest_placebo.R")    # the event-study pre-test in the summers without TPASS
 for (s in scripts) {
